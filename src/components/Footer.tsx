@@ -82,6 +82,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/blog" className="hover:text-[#D98A2B] transition-colors">
+                  {t(translations.header.blog)}
+                </Link>
+              </li>
+              <li>
                 <Link href="/faq" className="hover:text-[#D98A2B] transition-colors">
                   {t(translations.header.faq)}
                 </Link>

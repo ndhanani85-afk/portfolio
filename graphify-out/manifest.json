@@ -10,8 +10,8 @@
     "semantic_hash": ""
   },
   "next.config.ts": {
-    "mtime": 1789540580.4903898,
-    "ast_hash": "e7cc9c94140693469166496831e4ca50",
+    "mtime": 1791895451.091182,
+    "ast_hash": "9c809e2c710cf1d6d643278bba8fc4ca",
     "semantic_hash": ""
   },
   "open-next.config.ts": {
@@ -20,8 +20,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1790394684.546311,
-    "ast_hash": "4c792fcc17bccdcf41fa338b72e3079b",
+    "mtime": 1791870326.0532737,
+    "ast_hash": "8a7e366477e3e19cacd18e7183b9ccda",
     "semantic_hash": ""
   },
   "postcss.config.mjs": {
@@ -45,8 +45,8 @@
     "semantic_hash": ""
   },
   "src/app/admin/page.tsx": {
-    "mtime": 1789617689.689938,
-    "ast_hash": "69a78aa5b06af59b74ca6faa0480e583",
+    "mtime": 1791808494.0682428,
+    "ast_hash": "44ffadfd1d0a4003fe94c97a4bf3f58b",
     "semantic_hash": ""
   },
   "src/app/api/admin/login/route.ts": {
@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "src/app/layout.tsx": {
-    "mtime": 1790394775.56365,
-    "ast_hash": "c4c3c23e63e1e9fd9cf99b31035e62f1",
+    "mtime": 1791870413.9912224,
+    "ast_hash": "5e163bcfe1970e5369b2c085abeb4144",
     "semantic_hash": ""
   },
   "src/app/manifest.ts": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "src/app/sitemap.ts": {
-    "mtime": 1789625447.1964612,
-    "ast_hash": "d1b50a58f2f6bd0ba01646b5ae265d23",
+    "mtime": 1796099703.3674433,
+    "ast_hash": "39c37d20e35375c5c0f10c88c27fa40f",
     "semantic_hash": ""
   },
   "src/app/speaking/layout.tsx": {
@@ -210,13 +210,13 @@
     "semantic_hash": ""
   },
   "src/components/Footer.tsx": {
-    "mtime": 1789621290.001961,
-    "ast_hash": "e84da36b7c21f771ebfc8c39e8200fae",
+    "mtime": 1796099701.224646,
+    "ast_hash": "4809a01f0caae31be682be66dfb9911c",
     "semantic_hash": ""
   },
   "src/components/Header.tsx": {
-    "mtime": 1790394881.6339934,
-    "ast_hash": "7866c2306d2de027cf08a852c044529d",
+    "mtime": 1796099698.9623487,
+    "ast_hash": "c6991ac205a06f5eaaa5dcd7332911c0",
     "semantic_hash": ""
   },
   "src/components/JsonLdSchema.tsx": {
@@ -235,8 +235,8 @@
     "semantic_hash": ""
   },
   "src/components/MainLayoutWrapper.tsx": {
-    "mtime": 1789535342.9683702,
-    "ast_hash": "1a8a5dc8082969fd9e92a92432083e0b",
+    "mtime": 1791895451.1001964,
+    "ast_hash": "54f765e384dfbcf8714317cf48ae5c2a",
     "semantic_hash": ""
   },
   "src/components/MobileStickyCTA.tsx": {
@@ -355,8 +355,8 @@
     "semantic_hash": ""
   },
   "src/lib/translations/index.ts": {
-    "mtime": 1789544548.9907327,
-    "ast_hash": "8061612c560bebcebaa9e141e6a3ee43",
+    "mtime": 1796099695.6965928,
+    "ast_hash": "6f4dc7e9ea6aaf9cda24fc764bb20c78",
     "semantic_hash": ""
   },
   "src/lib/translations/resources.ts": {
@@ -385,8 +385,8 @@
     "semantic_hash": ""
   },
   "supabase_schema.sql": {
-    "mtime": 1789545902.4596112,
-    "ast_hash": "45ce619821ad869773f58a4a2eb85608",
+    "mtime": 1796099557.3383405,
+    "ast_hash": "dc5316ba4c09a303f5189c16d3785c5b",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -395,8 +395,8 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1789548801.272033,
-    "ast_hash": "01e8142356e15c3404e0d84c48187cd0",
+    "mtime": 1791798114.12924,
+    "ast_hash": "a9c4e30ed3cf4c53926cf53bbbc27973",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -577,6 +577,161 @@
   "src/app/icon.png": {
     "mtime": 1789624465.4131415,
     "ast_hash": "36269f7c4f114bdf36c327a3b4b28f4b",
+    "semantic_hash": ""
+  },
+  "scripts/run_complete_tests.mjs": {
+    "mtime": 1791809310.7061594,
+    "ast_hash": "26d593a516efb4920cce8ce10719add9",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/[slug]/like/route.ts": {
+    "mtime": 1796099621.2011487,
+    "ast_hash": "83baea1e2ef0678c3df1346efa0fb15e",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/[slug]/presence/route.ts": {
+    "mtime": 1796099618.913543,
+    "ast_hash": "b29db77655346f05be7d2996ae4c84a3",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/cron/route.ts": {
+    "mtime": 1796099617.5744555,
+    "ast_hash": "90c28ec737a2a77c98d858e988ceaa9c",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/image/[slug]/route.ts": {
+    "mtime": 1796099623.3136325,
+    "ast_hash": "d6d7811fa8a5571445ef942ab611a5d5",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/route.ts": {
+    "mtime": 1796099613.3199625,
+    "ast_hash": "c6c291c29c074677443b593ec70c68ee",
+    "semantic_hash": ""
+  },
+  "src/app/api/blog/stats/route.ts": {
+    "mtime": 1796099615.2849112,
+    "ast_hash": "c9118b322b0d184f12e2945690bb09ee",
+    "semantic_hash": ""
+  },
+  "src/app/api/quiz-certificate/admin/route.ts": {
+    "mtime": 1791892155.0415678,
+    "ast_hash": "a48f1af6bcb59c4f3c2c042056b7d9b4",
+    "semantic_hash": ""
+  },
+  "src/app/api/quiz-certificate/certificate/route.ts": {
+    "mtime": 1791892155.032665,
+    "ast_hash": "80e14a0a9b753411bb62658538177c09",
+    "semantic_hash": ""
+  },
+  "src/app/api/quiz-certificate/payment/route.ts": {
+    "mtime": 1791892155.0348828,
+    "ast_hash": "9cb04bd61f9629720968fb2caf8e2c2c",
+    "semantic_hash": ""
+  },
+  "src/app/api/quiz-certificate/register/route.ts": {
+    "mtime": 1791892155.036574,
+    "ast_hash": "7ed7fba9893eb030aa73939c312731c9",
+    "semantic_hash": ""
+  },
+  "src/app/api/quiz-certificate/submit/route.ts": {
+    "mtime": 1791892155.0387788,
+    "ast_hash": "4849e191ce03f3cdcec2f7968ca37022",
+    "semantic_hash": ""
+  },
+  "src/app/blog/[slug]/page.tsx": {
+    "mtime": 1796099680.6041882,
+    "ast_hash": "7cf4e171ef45eaaafcd28dbc2c32381b",
+    "semantic_hash": ""
+  },
+  "src/app/blog/page.tsx": {
+    "mtime": 1796099678.8621285,
+    "ast_hash": "8fd91fd2e55b855b4b7fb6c215f0796b",
+    "semantic_hash": ""
+  },
+  "src/app/quiz-certificate/page.tsx": {
+    "mtime": 1791895451.0968275,
+    "ast_hash": "e68109c9ca3f47afe6f97ab67e982066",
+    "semantic_hash": ""
+  },
+  "src/app/quiz-certification/page.tsx": {
+    "mtime": 1791892155.0437644,
+    "ast_hash": "3fde6a720efb9df7a19a54f247e9535f",
+    "semantic_hash": ""
+  },
+  "src/app/quiz-certification/verify/[certId]/page.tsx": {
+    "mtime": 1791892155.0460222,
+    "ast_hash": "7df0450b8e598c5ceb965a5cdef1cd18",
+    "semantic_hash": ""
+  },
+  "src/components/blog/BlogDirectoryClient.tsx": {
+    "mtime": 1796099673.255833,
+    "ast_hash": "dcdac84b59862b80296ebcf4ffd7b37d",
+    "semantic_hash": ""
+  },
+  "src/components/blog/BlogInteractions.tsx": {
+    "mtime": 1796099676.771407,
+    "ast_hash": "88fc85f8397a3c7b70cb3a3d4e6fc0de",
+    "semantic_hash": ""
+  },
+  "src/components/blog/LiveReaderBar.tsx": {
+    "mtime": 1796099709.7698536,
+    "ast_hash": "b56ff4582b94f94803b573a8c4373fbd",
+    "semantic_hash": ""
+  },
+  "src/lib/blogEngine.ts": {
+    "mtime": 1796099995.819111,
+    "ast_hash": "dda5a60b8dbfa5b02f3d57156e6fd683",
+    "semantic_hash": ""
+  },
+  "src/lib/blogStore.ts": {
+    "mtime": 1796100190.61464,
+    "ast_hash": "989688a446b29babe462f6f657d56f35",
+    "semantic_hash": ""
+  },
+  "src/lib/quizCertificateStore.ts": {
+    "mtime": 1791807513.9025664,
+    "ast_hash": "43d5b4cba77e8833c310ac4278dc4947",
+    "semantic_hash": ""
+  },
+  ".planning/PROJECT.md": {
+    "mtime": 1791798124.9275937,
+    "ast_hash": "141087ca0b9c57f9fb9b29484de89a1a",
+    "semantic_hash": ""
+  },
+  ".planning/REQUIREMENTS.md": {
+    "mtime": 1791798137.2245324,
+    "ast_hash": "f5aa51c230369c9dc1413bab875bc5f3",
+    "semantic_hash": ""
+  },
+  ".planning/ROADMAP.md": {
+    "mtime": 1791798146.2736485,
+    "ast_hash": "af564b7091de4d57eb59637f19ac357f",
+    "semantic_hash": ""
+  },
+  "PRD.md": {
+    "mtime": 1791798157.5357134,
+    "ast_hash": "b00c049c6a495a3747944dfa22735752",
+    "semantic_hash": ""
+  },
+  "progress.txt": {
+    "mtime": 1791811099.4027505,
+    "ast_hash": "ed4109891fd60eb2adbfa02f63e0b0b3",
+    "semantic_hash": ""
+  },
+  "public/certificate-luxury-mockup.jpg": {
+    "mtime": 1791808227.5058784,
+    "ast_hash": "1d28d5027b98215bbec322f4ca20e63c",
+    "semantic_hash": ""
+  },
+  "public/quiz-illustration.svg": {
+    "mtime": 1791802059.4873414,
+    "ast_hash": "c3da8bccd324d34309b7752fa9a80175",
+    "semantic_hash": ""
+  },
+  "public/quiz-study-vector.jpg": {
+    "mtime": 1791800702.2836623,
+    "ast_hash": "66015680de770eadea5099e177ae843e",
     "semantic_hash": ""
   }
 }

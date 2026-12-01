@@ -126,6 +126,13 @@ export default function Header() {
             </Link>
 
             <Link
+              href="/blog"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+            >
+              {t(translations.header.blog)}
+            </Link>
+
+            <Link
               href="/faq"
               className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
             >
@@ -223,6 +230,13 @@ export default function Header() {
                 className="text-base font-bold text-[#0B3C2D] hover:text-[#D98A2B]"
               >
                 {t(translations.header.resources)}
+              </Link>
+              <Link
+                href="/blog"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="text-base font-bold text-[#0B3C2D] hover:text-[#D98A2B]"
+              >
+                {t(translations.header.blog)}
               </Link>
               <Link
                 href="/faq"

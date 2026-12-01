@@ -28,6 +28,7 @@ export interface TranslationDictionary {
     aboutMe: Record<SupportedLanguage, string>;
     speaking: Record<SupportedLanguage, string>;
     resources: Record<SupportedLanguage, string>;
+    blog: Record<SupportedLanguage, string>;
     faq: Record<SupportedLanguage, string>;
     reviews: Record<SupportedLanguage, string>;
     bookSession: Record<SupportedLanguage, string>;
@@ -216,6 +217,7 @@ export const translations: TranslationDictionary = {
     aboutMe: { en: "About Me", hi: "मेरे बारे में", gu: "મારા વિશે" },
     speaking: { en: "Speaking", hi: "की-नोट स्पीकिंग", gu: "કીનોટ સ્પીકિંગ" },
     resources: { en: "Resources", hi: "लेख व साधन", gu: "લેખો અને માર્ગદર્શિકા" },
+    blog: { en: "Blog", hi: "ब्लॉग", gu: "બ્લોગ" },
     faq: { en: "FAQ", hi: "सवाल-जवाब", gu: "પ્રશ્નોત્તરી (FAQ)" },
     reviews: { en: "Reviews", hi: "समीक्षाएं", gu: "પ્રતિસાદ (Reviews)" },
     bookSession: {

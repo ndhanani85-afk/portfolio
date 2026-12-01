@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
+import { getAllPublishedPosts } from "@/lib/blogStore";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.nikunjdhanani.com";
   const lastModified = new Date();
 
@@ -10,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   }> = [
     { path: "", priority: 1.0, changeFrequency: "weekly" },
+    { path: "/blog", priority: 0.95, changeFrequency: "daily" },
     { path: "/services", priority: 0.95, changeFrequency: "weekly" },
     { path: "/contact", priority: 0.95, changeFrequency: "monthly" },
     { path: "/about", priority: 0.9, changeFrequency: "monthly" },
@@ -25,10 +29,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/resources/stress-toolkit", priority: 0.75, changeFrequency: "monthly" },
   ];
 
-  return routes.map((route) => ({
+  const staticEntries: MetadataRoute.Sitemap = routes.map((route) => ({
     url: `${baseUrl}${route.path}`,
     lastModified,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));
+
+  try {
+    const posts = await getAllPublishedPosts();
+    const blogEntries: MetadataRoute.Sitemap = posts.map((post) => ({
+      url: `${baseUrl}/blog/${post.slug}`,
+      lastModified: new Date(post.publishedAt),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
+    return [...staticEntries, ...blogEntries];
+  } catch {
+    return staticEntries;
+  }
 }
