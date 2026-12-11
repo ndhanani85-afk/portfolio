@@ -4,6 +4,16 @@ import React, { useState, useEffect } from "react";
 import { Globe, Check, ChevronDown } from "lucide-react";
 import { useLanguage, LANGUAGES, SupportedLanguage } from "@/context/LanguageContext";
 import { translations } from "@/lib/translations";
+import {
+  AnimateUIProvider,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/animate-ui/components/radix/dropdown-menu";
 
 // ── HEADER LANGUAGE SELECTOR (Desktop & Mobile) ──
 export function LanguageSelector({ isMobile = false }: { isMobile?: boolean }) {
@@ -49,61 +59,51 @@ export function LanguageSelector({ isMobile = false }: { isMobile?: boolean }) {
   }
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Change Language"
-        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white border border-[#0B3C2D]/15 text-[#0B3C2D] text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer"
-      >
-        <Globe className="w-3.5 h-3.5 text-[#D98A2B]" />
-        <span>{activeLangObj.nativeName}</span>
-        <ChevronDown className="w-3 h-3 text-ink-muted" />
-      </button>
+    <AnimateUIProvider checkAnimation="draw">
+      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Change Language"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white border border-[#0B3C2D]/15 text-[#0B3C2D] text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#D98A2B]" />
+            <span>{activeLangObj.nativeName}</span>
+            <ChevronDown
+              className={`w-3 h-3 text-ink-muted transition-transform duration-200 ${
+                isOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </DropdownMenuTrigger>
 
-      {isOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-[#0B3C2D]/15 py-1.5 z-50 animate-fade-in overflow-hidden">
-            <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted border-b border-[#0B3C2D]/10">
-              Select Language
-            </div>
-            {LANGUAGES.map((l) => {
-              const isSelected = language === l.code;
-              return (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => handleSelect(l.code)}
-                  className={`w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-[#F8F4EE] text-[#0B3C2D] font-bold"
-                      : "text-deep-ink hover:bg-[#FAF8F5] hover:text-[#0B3C2D]"
-                  }`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm">{l.flag}</span>
-                    <span>{l.nativeName}</span>
-                    <span className="text-[10px] text-ink-muted">({l.label})</span>
-                  </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#0B3C2D]" />}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
+        <DropdownMenuContent align="end" sideOffset={8} className="w-48">
+          <DropdownMenuLabel>Select Language</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup
+            value={language}
+            onValueChange={(val) => handleSelect(val as SupportedLanguage)}
+          >
+            {LANGUAGES.map((l) => (
+              <DropdownMenuRadioItem key={l.code} value={l.code}>
+                <span className="text-sm">{l.flag}</span>
+                <span>{l.nativeName}</span>
+                <span className="text-[10px] text-ink-muted">({l.label})</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </AnimateUIProvider>
   );
 }
 
 // ── FIRST-VISIT WELCOME LANGUAGE MODAL ──
 export function FirstVisitLanguageModal() {
-  const { language, setLanguage, t } = useLanguage();
+  const { setLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    // Show modal on first visit until user selects a language preference
     const saved = localStorage.getItem("user_lang_preference");
     if (!saved) {
       const timer = setTimeout(() => {
@@ -121,9 +121,16 @@ export function FirstVisitLanguageModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B3C2D]/60 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#0B3C2D]/15 space-y-6 text-center">
-
+    <div
+      style={{ animation: "ui-backdrop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#13221C]/40 backdrop-blur-xs"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        style={{ animation: "ui-popup-in-top 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
+        className="relative w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl ring-1 ring-[#0B3C2D]/10 border border-[#0B3C2D]/15 space-y-6 text-center"
+      >
         {/* Header Icon */}
         <div className="w-14 h-14 rounded-2xl bg-[#0B3C2D] text-white flex items-center justify-center mx-auto shadow-md">
           <Globe className="w-7 h-7 text-[#D98A2B]" />

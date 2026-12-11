@@ -100,11 +100,15 @@ CREATE TABLE IF NOT EXISTS public.blog_posts (
   sections JSONB NOT NULL,
   takeaway TEXT NOT NULL,
   reflection_prompt TEXT NOT NULL,
-  published_date TEXT UNIQUE NOT NULL,
+  published_date TEXT NOT NULL,
   published_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
   views INTEGER DEFAULT 0 NOT NULL,
-  likes INTEGER DEFAULT 0 NOT NULL
+  likes INTEGER DEFAULT 0 NOT NULL,
+  gu_content JSONB
 );
+
+ALTER TABLE public.blog_posts DROP CONSTRAINT IF EXISTS blog_posts_published_date_key;
+ALTER TABLE public.blog_posts ADD COLUMN IF NOT EXISTS gu_content JSONB;
 
 -- 4. BLOG PRESENCE TABLE (Real-Time Active Readers Heartbeat)
 CREATE TABLE IF NOT EXISTS public.blog_presence (

@@ -12,8 +12,14 @@ import {
   Radio,
   Calendar,
   TrendingUp,
+  Languages,
 } from "lucide-react";
-import type { BlogCategorySlug, BlogPostRecord } from "@/lib/blogEngine";
+import {
+  getPostLocalizedContent,
+  type BlogCategorySlug,
+  type BlogPostRecord,
+} from "@/lib/blogEngine";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface BlogPostWithPresence extends BlogPostRecord {
   activeReaders: number;
@@ -23,13 +29,13 @@ interface BlogDirectoryClientProps {
   initialPosts: BlogPostWithPresence[];
   todayDate: string;
   initialTotalActive: number;
-  categories: Array<{ slug: BlogCategorySlug; label: string }>;
+  categories: Array<{ slug: BlogCategorySlug; label: string; labelGu: string }>;
 }
 
-function formatReadableDate(dateStr: string): string {
+function formatReadableDate(dateStr: string, lang: "en" | "gu"): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat("en-IN", {
+  return new Intl.DateTimeFormat(lang === "gu" ? "gu-IN" : "en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -43,6 +49,10 @@ export default function BlogDirectoryClient({
   initialTotalActive,
   categories,
 }: BlogDirectoryClientProps) {
+  const { language, setLanguage } = useLanguage();
+  const blogLang: "en" | "gu" = language === "gu" ? "gu" : "en";
+  const isGu = blogLang === "gu";
+
   const [posts, setPosts] = useState<BlogPostWithPresence[]>(initialPosts);
   const [totalActiveReaders, setTotalActiveReaders] = useState<number>(initialTotalActive);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -125,10 +135,14 @@ export default function BlogDirectoryClient({
       const catMatch = selectedCategory === "all" || post.categorySlug === selectedCategory;
       if (!catMatch) return false;
       if (!debouncedSearch) return true;
+      const guLoc = getPostLocalizedContent(post, "gu");
       return (
         post.title.toLowerCase().includes(debouncedSearch) ||
         post.excerpt.toLowerCase().includes(debouncedSearch) ||
         post.category.toLowerCase().includes(debouncedSearch) ||
+        guLoc.title.toLowerCase().includes(debouncedSearch) ||
+        guLoc.excerpt.toLowerCase().includes(debouncedSearch) ||
+        guLoc.category.toLowerCase().includes(debouncedSearch) ||
         (post.trendKeyword?.toLowerCase().includes(debouncedSearch) ?? false)
       );
     });
@@ -138,6 +152,11 @@ export default function BlogDirectoryClient({
     if (selectedCategory !== "all" || debouncedSearch) return null;
     return filteredPosts[0] ?? null;
   }, [filteredPosts, selectedCategory, debouncedSearch]);
+
+  const localizedFeatured = useMemo(
+    () => (featuredTodayPost ? getPostLocalizedContent(featuredTodayPost, blogLang) : null),
+    [featuredTodayPost, blogLang]
+  );
 
   const gridPosts = useMemo(() => {
     if (featuredTodayPost) {
@@ -154,7 +173,7 @@ export default function BlogDirectoryClient({
           <div className="inline-flex flex-wrap items-center justify-center gap-2.5">
             <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#0B3C2D]/10 text-[#0B3C2D] text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5 mr-1.5 text-[#D98A2B]" />
-              Daily Insights by Nikunj Dhanani
+              {isGu ? "નિકુંજ ધનાણી દ્વારા દૈનિક જીવન-ચિંતન" : "Daily Insights by Nikunj Dhanani"}
             </span>
             <span
               className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#0B3C2D]/15 text-xs font-semibold text-[#0B3C2D] shadow-xs"
@@ -165,19 +184,67 @@ export default function BlogDirectoryClient({
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
               </span>
               {totalActiveReaders > 0
-                ? `${totalActiveReaders} ${totalActiveReaders === 1 ? "reader" : "readers"} online now`
-                : "Live reader tracker active"}
+                ? isGu
+                  ? `અત્યારે ${totalActiveReaders} વાચકો ઓનલાઇન છે`
+                  : `${totalActiveReaders} ${totalActiveReaders === 1 ? "reader" : "readers"} online now`
+                : isGu
+                  ? "લાઇવ વાચક ટ્રેકર ચાલુ છે"
+                  : "Live reader tracker active"}
             </span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-serif-display font-bold text-[#0B3C2D] leading-tight">
-            Daily Reflections on Family Calm, Relationships &amp; Resilience
+            {isGu
+              ? "ઘરની શાંતિ, સંબંધો અને મનની હળવાશ પર રોજના સરળ લેખો"
+              : "Daily Reflections on Family Calm, Relationships & Resilience"}
           </h1>
           <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-            One fresh, practical article published every day by{" "}
-            <span className="font-semibold text-[#0B3C2D]">Nikunj Dhanani</span>—shaped around
-            real challenges faced by parents, couples, and leaders.
+            {isGu ? (
+              <>
+                <span className="font-semibold text-[#0B3C2D]">નિકુંજ ધનાણી</span> દ્વારા દરરોજ એક સરળ અને દિલને સ્પર્શતો લેખ—એવી રોજિંદી તકલીફો પર જે લોકો મનમાં દબાવીને જીવે છે.
+              </>
+            ) : (
+              <>
+                One fresh, simple everyday article published every day by{" "}
+                <span className="font-semibold text-[#0B3C2D]">Nikunj Dhanani</span>—about real problems people quietly carry at home and work.
+              </>
+            )}
           </p>
+
+          {/* English / Gujarati Language Switcher */}
+          <div className="pt-1 flex justify-center">
+            <div
+              role="group"
+              aria-label="Blog language selector"
+              className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#0B3C2D]/15 shadow-xs"
+            >
+              <span className="pl-2.5 pr-1 text-xs font-semibold text-[#5E5852] inline-flex items-center">
+                <Languages className="w-3.5 h-3.5 text-[#D98A2B]" />
+              </span>
+              <button
+                type="button"
+                onClick={() => setLanguage("en")}
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  !isGu
+                    ? "bg-[#0B3C2D] text-white shadow-xs"
+                    : "text-[#13221C] hover:bg-[#F8F4EE]"
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("gu")}
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  isGu
+                    ? "bg-[#0B3C2D] text-white shadow-xs"
+                    : "text-[#13221C] hover:bg-[#F8F4EE]"
+                }`}
+              >
+                ગુજરાતી
+              </button>
+            </div>
+          </div>
         </header>
 
         {/* Category Filters & Search */}
@@ -197,7 +264,7 @@ export default function BlogDirectoryClient({
                   : "bg-[#F8F4EE] text-[#13221C] hover:bg-[#e4eee9]"
               }`}
             >
-              All <span className="ml-1 opacity-75">{categoryCounts.all ?? 0}</span>
+              {isGu ? "બધા" : "All"} <span className="ml-1 opacity-75">{categoryCounts.all ?? 0}</span>
             </button>
             {categories.map((cat) => (
               <button
@@ -212,7 +279,8 @@ export default function BlogDirectoryClient({
                     : "bg-[#F8F4EE] text-[#13221C] hover:bg-[#e4eee9]"
                 }`}
               >
-                {cat.label} <span className="ml-1 opacity-75">{categoryCounts[cat.slug] ?? 0}</span>
+                {isGu ? cat.labelGu : cat.label}{" "}
+                <span className="ml-1 opacity-75">{categoryCounts[cat.slug] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -226,7 +294,7 @@ export default function BlogDirectoryClient({
               type="search"
               value={rawSearch}
               onChange={(e) => setRawSearch(e.target.value)}
-              placeholder="Search daily topics..."
+              placeholder={isGu ? "રોજિંદા વિષયો શોધો..." : "Search daily topics..."}
               aria-label="Search blog posts"
               className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-full bg-[#F8F4EE] border border-[#0B3C2D]/15 text-sm text-[#13221C] placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-[#0B3C2D]/40"
             />
@@ -234,7 +302,7 @@ export default function BlogDirectoryClient({
         </section>
 
         {/* Featured Today's Post */}
-        {featuredTodayPost && (
+        {featuredTodayPost && localizedFeatured && (
           <article className="bg-white rounded-3xl border border-[#0B3C2D]/12 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-lg transition-shadow">
             <Link
               href={`/blog/${featuredTodayPost.slug}`}
@@ -243,13 +311,19 @@ export default function BlogDirectoryClient({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/blog/image/${featuredTodayPost.slug}`}
-                alt={featuredTodayPost.title}
+                alt={localizedFeatured.title}
                 width={1200}
                 height={630}
                 className="w-full h-full object-cover"
               />
               <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-[#D98A2B] text-[#13221C] text-xs font-bold shadow">
-                {featuredTodayPost.publishedDate === todayDate ? "Today's Edition" : "Latest Edition"}
+                {featuredTodayPost.publishedDate === todayDate
+                  ? isGu
+                    ? "આજનો લેખ"
+                    : "Today's Edition"
+                  : isGu
+                    ? "તાજો લેખ"
+                    : "Latest Edition"}
               </span>
             </Link>
 
@@ -257,20 +331,20 @@ export default function BlogDirectoryClient({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted font-medium">
                   <span className="px-2.5 py-1 rounded-full bg-[#e4eee9] text-[#0B3C2D] font-bold">
-                    {featuredTodayPost.category}
+                    {localizedFeatured.category}
                   </span>
                   <span className="inline-flex items-center">
                     <Calendar className="w-3.5 h-3.5 mr-1 text-[#D98A2B]" />
-                    {formatReadableDate(featuredTodayPost.publishedDate)}
+                    {formatReadableDate(featuredTodayPost.publishedDate, blogLang)}
                   </span>
                   <span className="inline-flex items-center">
                     <Clock className="w-3.5 h-3.5 mr-1 text-[#D98A2B]" />
-                    {featuredTodayPost.readingMinutes} min read
+                    {featuredTodayPost.readingMinutes} {isGu ? "મિનિટ વાંચન" : "min read"}
                   </span>
                   {featuredTodayPost.trendSource === "google_news_rss" && (
                     <span className="inline-flex items-center text-[#0B3C2D] font-semibold">
                       <TrendingUp className="w-3.5 h-3.5 mr-1 text-[#D98A2B]" />
-                      Trending Topic
+                      {isGu ? "ચર્ચિત વિષય" : "Trending Topic"}
                     </span>
                   )}
                 </div>
@@ -280,18 +354,20 @@ export default function BlogDirectoryClient({
                     href={`/blog/${featuredTodayPost.slug}`}
                     className="hover:text-[#D98A2B] transition-colors"
                   >
-                    {featuredTodayPost.title}
+                    {localizedFeatured.title}
                   </Link>
                 </h2>
 
                 <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
-                  {featuredTodayPost.excerpt}
+                  {localizedFeatured.excerpt}
                 </p>
               </div>
 
               <div className="pt-4 border-t border-[#0B3C2D]/10 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4 text-xs font-semibold text-ink-muted">
-                  <span className="text-[#0B3C2D] font-bold">By {featuredTodayPost.author}</span>
+                  <span className="text-[#0B3C2D] font-bold">
+                    {isGu ? "લેખક: નિકુંજ ધનાણી" : `By ${featuredTodayPost.author}`}
+                  </span>
                   <span className="inline-flex items-center" title="Total views">
                     <Eye className="w-4 h-4 mr-1 text-[#0B3C2D]" />
                     {featuredTodayPost.views}
@@ -303,7 +379,7 @@ export default function BlogDirectoryClient({
                   {featuredTodayPost.activeReaders > 0 && (
                     <span className="inline-flex items-center text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
                       <Radio className="w-3.5 h-3.5 mr-1 animate-pulse" />
-                      {featuredTodayPost.activeReaders} reading
+                      {featuredTodayPost.activeReaders} {isGu ? "વાંચે છે" : "reading"}
                     </span>
                   )}
                 </div>
@@ -312,7 +388,7 @@ export default function BlogDirectoryClient({
                   href={`/blog/${featuredTodayPost.slug}`}
                   className="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-full bg-[#0B3C2D] hover:bg-[#07291f] text-white text-sm font-semibold transition-colors"
                 >
-                  Read Article
+                  {isGu ? "પૂરો લેખ વાંચો" : "Read Article"}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Link>
               </div>
@@ -324,79 +400,88 @@ export default function BlogDirectoryClient({
         {gridPosts.length === 0 && !featuredTodayPost ? (
           <div className="bg-white rounded-2xl border border-[#0B3C2D]/10 p-12 text-center space-y-3">
             <p className="text-lg font-serif-display font-bold text-[#0B3C2D]">
-              No matching articles found
+              {isGu ? "કોઈ મેળ ખાતા લેખ મળ્યા નથી" : "No matching articles found"}
             </p>
             <p className="text-sm text-ink-muted">
-              Try clearing your search or selecting a different category above.
+              {isGu
+                ? "સર્ચ શબ્દ બદલો અથવા ઉપરથી બીજી કેટેગરી પસંદ કરો."
+                : "Try clearing your search or selecting a different category above."}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {gridPosts.map((post) => (
-              <article
-                key={post.slug}
-                className="bg-white rounded-2xl border border-[#0B3C2D]/10 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group"
-              >
-                <Link
-                  href={`/blog/${post.slug}`}
-                  className="relative block aspect-[1200/630] bg-[#0B3C2D] overflow-hidden"
+            {gridPosts.map((post) => {
+              const loc = getPostLocalizedContent(post, blogLang);
+              return (
+                <article
+                  key={post.slug}
+                  className="bg-white rounded-2xl border border-[#0B3C2D]/10 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/blog/image/${post.slug}`}
-                    alt={post.title}
-                    width={1200}
-                    height={630}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                  />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[#0B3C2D] text-[11px] font-bold shadow-xs">
-                    {post.category}
-                  </span>
-                  {post.activeReaders > 0 && (
-                    <span className="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-950/85 text-emerald-200 text-[11px] font-semibold backdrop-blur-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />
-                      {post.activeReaders} live
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="relative block aspect-[1200/630] bg-[#0B3C2D] overflow-hidden"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/blog/image/${post.slug}`}
+                      alt={loc.title}
+                      width={1200}
+                      height={630}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[#0B3C2D] text-[11px] font-bold shadow-xs">
+                      {loc.category}
                     </span>
-                  )}
-                </Link>
-
-                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs text-ink-muted">
-                      <span>{formatReadableDate(post.publishedDate)}</span>
-                      <span>·</span>
-                      <span>{post.readingMinutes} min read</span>
-                    </div>
-                    <h3 className="text-xl font-serif-display font-bold text-[#0B3C2D] leading-snug">
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        className="hover:text-[#D98A2B] transition-colors"
-                      >
-                        {post.title}
-                      </Link>
-                    </h3>
-                    <p className="text-sm text-ink-muted leading-relaxed line-clamp-3">
-                      {post.excerpt}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-[#0B3C2D]/10 flex items-center justify-between text-xs text-ink-muted font-medium">
-                    <span className="font-semibold text-[#0B3C2D]">{post.author}</span>
-                    <div className="flex items-center gap-3.5">
-                      <span className="inline-flex items-center" title="Total views">
-                        <Eye className="w-3.5 h-3.5 mr-1 text-[#0B3C2D]" />
-                        {post.views}
+                    {post.activeReaders > 0 && (
+                      <span className="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-950/85 text-emerald-200 text-[11px] font-semibold backdrop-blur-sm">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />
+                        {post.activeReaders} live
                       </span>
-                      <span className="inline-flex items-center" title="Likes">
-                        <Heart className="w-3.5 h-3.5 mr-1 text-[#D98A2B]" />
-                        {post.likes}
+                    )}
+                  </Link>
+
+                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2 text-xs text-ink-muted">
+                        <span>{formatReadableDate(post.publishedDate, blogLang)}</span>
+                        <span>·</span>
+                        <span>
+                          {post.readingMinutes} {isGu ? "મિનિટ વાંચન" : "min read"}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-serif-display font-bold text-[#0B3C2D] leading-snug">
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className="hover:text-[#D98A2B] transition-colors"
+                        >
+                          {loc.title}
+                        </Link>
+                      </h3>
+                      <p className="text-sm text-ink-muted leading-relaxed line-clamp-3">
+                        {loc.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-[#0B3C2D]/10 flex items-center justify-between text-xs text-ink-muted font-medium">
+                      <span className="font-semibold text-[#0B3C2D]">
+                        {isGu ? "નિકુંજ ધનાણી" : post.author}
                       </span>
+                      <div className="flex items-center gap-3.5">
+                        <span className="inline-flex items-center" title="Total views">
+                          <Eye className="w-3.5 h-3.5 mr-1 text-[#0B3C2D]" />
+                          {post.views}
+                        </span>
+                        <span className="inline-flex items-center" title="Likes">
+                          <Heart className="w-3.5 h-3.5 mr-1 text-[#D98A2B]" />
+                          {post.likes}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

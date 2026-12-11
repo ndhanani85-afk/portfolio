@@ -10,10 +10,8 @@ export async function GET(req: Request) {
     const categoryFilter = url.searchParams.get("category")?.trim() || "all";
     const searchQuery = url.searchParams.get("q")?.trim().toLowerCase() || "";
 
-    const [allPosts, stats] = await Promise.all([
-      getAllPublishedPosts(),
-      getLiveStatsMap(),
-    ]);
+    const allPosts = await getAllPublishedPosts();
+    const stats = await getLiveStatsMap(allPosts);
 
     const categoryCounts: Record<string, number> = { all: allPosts.length };
     for (const cat of BLOG_CATEGORIES) {

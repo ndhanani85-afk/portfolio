@@ -35,9 +35,29 @@ import {
   CheckCircle2,
   XCircle,
   Eye,
-  Share2
+  Share2,
+  ChevronDown,
 } from "lucide-react";
 import LinkedInPanel from "@/components/admin/LinkedInPanel";
+import BlogAdminPanel from "@/components/admin/BlogAdminPanel";
+import {
+  AlertDialog,
+  AlertDialogPopup,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/animate-ui/components/base/alert-dialog";
+import {
+  AnimateUIProvider,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/animate-ui/components/radix/dropdown-menu";
 
 interface Booking {
   _id: string;
@@ -66,8 +86,9 @@ export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   
-  // Tab State: "leads" | "reviews" | "certifications" | "linkedin"
-  const [activeTab, setActiveTab] = useState<"leads" | "reviews" | "certifications" | "linkedin">("leads");
+  // Tab State: "leads" | "reviews" | "certifications" | "blogs" | "linkedin"
+  const [activeTab, setActiveTab] = useState<"leads" | "reviews" | "certifications" | "blogs" | "linkedin">("leads");
+  const [blogCount, setBlogCount] = useState<number>(0);
 
   // Quiz & Digital Certificates State
   const [certAdminData, setCertAdminData] = useState<any | null>(null);
@@ -103,6 +124,10 @@ export default function AdminDashboard() {
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [reviewFilterCategory, setReviewFilterCategory] = useState("All");
+  const [pendingDeleteConfirm, setPendingDeleteConfirm] = useState<{
+    type: "lead" | "review";
+    id: string;
+  } | null>(null);
 
   // Check session & optional tab param on mount
   useEffect(() => {
@@ -110,6 +135,8 @@ export default function AdminDashboard() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("tab") === "linkedin" || params.get("li_connected") || params.get("li_error")) {
         setActiveTab("linkedin");
+      } else if (params.get("tab") === "blogs") {
+        setActiveTab("blogs");
       }
     }
     // Check if session cookie exists by making a test request
@@ -323,11 +350,7 @@ export default function AdminDashboard() {
   };
 
   // Delete Lead Handler
-  const handleDeleteLead = async (id: string) => {
-    if (!window.confirm("Are you sure you want to permanently delete this lead entry?")) {
-      return;
-    }
-
+  const executeDeleteLead = async (id: string) => {
     setBookings((prev) => prev.filter((b) => b._id !== id));
     setFilteredBookings((prev) => prev.filter((b) => b._id !== id));
 
@@ -343,12 +366,12 @@ export default function AdminDashboard() {
     }
   };
 
-  // Delete Review Handler (Site Storage)
-  const handleDeleteReview = async (id: string) => {
-    if (!window.confirm("Are you sure you want to permanently delete this review from site storage?")) {
-      return;
-    }
+  const handleDeleteLead = (id: string) => {
+    setPendingDeleteConfirm({ type: "lead", id });
+  };
 
+  // Delete Review Handler (Site Storage)
+  const executeDeleteReview = async (id: string) => {
     setReviews((prev) => prev.filter((r) => r._id !== id));
     setFilteredReviews((prev) => prev.filter((r) => r._id !== id));
 
@@ -362,6 +385,10 @@ export default function AdminDashboard() {
     } finally {
       setDeletingReviewId(null);
     }
+  };
+
+  const handleDeleteReview = (id: string) => {
+    setPendingDeleteConfirm({ type: "review", id });
   };
 
   // Edit Lead Handlers
@@ -504,7 +531,9 @@ export default function AdminDashboard() {
                     ? "Site Storage Client Reviews"
                     : activeTab === "certifications"
                       ? "Quiz & Digital Certifications"
-                      : "LinkedIn Auto-Publishing"}
+                      : activeTab === "blogs"
+                        ? "Blog Post Manager"
+                        : "LinkedIn Auto-Publishing"}
               </h1>
               <p className="text-xs text-[#5E5852] flex items-center mt-1">
                 <Database className="w-3.5 h-3.5 mr-1.5 text-[#6B7F62]" />
@@ -584,6 +613,18 @@ export default function AdminDashboard() {
           </button>
 
           <button
+            onClick={() => setActiveTab("blogs")}
+            className={`pb-3 px-4 text-sm font-bold transition-all border-b-2 flex items-center space-x-2 ${
+              activeTab === "blogs"
+                ? "border-[#1E2C24] text-[#1E2C24]"
+                : "border-transparent text-[#8C847C] hover:text-[#1E2C24]"
+            }`}
+          >
+            <FileText className="w-4 h-4 text-[#0B3C2D]" />
+            <span>Blog Posts{blogCount > 0 ? ` (${blogCount})` : ""}</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("linkedin")}
             className={`pb-3 px-4 text-sm font-bold transition-all border-b-2 flex items-center space-x-2 ${
               activeTab === "linkedin"
@@ -634,19 +675,40 @@ export default function AdminDashboard() {
 
               <div className="flex items-center space-x-3 shrink-0">
                 <Filter className="w-4 h-4 text-[#8C847C]" />
-                <select
-                  value={filterType}
-                  onChange={(e) => setFilterType(e.target.value)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] focus:outline-none text-xs font-bold text-[#1E2C24]"
-                >
-                  <option value="All">All Lead Sources</option>
-                  <option value="Quiz">Stress Quiz Leads</option>
-                  <option value="Counseling">Counseling & Coaching</option>
-                  <option value="Parenting">Parenting</option>
-                  <option value="Relationship">Relationship Repair</option>
-                  <option value="Speaking">Keynote Speaking</option>
-                  <option value="Resource">Resource Downloads</option>
-                </select>
+                <AnimateUIProvider checkAnimation="draw">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="px-4 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] hover:bg-white text-xs font-bold text-[#1E2C24] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <span>
+                          {({
+                            All: "All Lead Sources",
+                            Quiz: "Stress Quiz Leads",
+                            Counseling: "Counseling & Coaching",
+                            Parenting: "Parenting",
+                            Relationship: "Relationship Repair",
+                            Speaking: "Keynote Speaking",
+                            Resource: "Resource Downloads",
+                          } as Record<string, string>)[filterType] || filterType}
+                        </span>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#8C847C]" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                      <DropdownMenuRadioGroup value={filterType} onValueChange={setFilterType}>
+                        <DropdownMenuRadioItem value="All">All Lead Sources</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Quiz">Stress Quiz Leads</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Counseling">Counseling &amp; Coaching</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Parenting">Parenting</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Relationship">Relationship Repair</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Speaking">Keynote Speaking</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Resource">Resource Downloads</DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </AnimateUIProvider>
               </div>
             </div>
 
@@ -839,21 +901,47 @@ export default function AdminDashboard() {
 
               <div className="flex items-center space-x-3 shrink-0">
                 <Filter className="w-4 h-4 text-[#8C847C]" />
-                <select
-                  value={reviewFilterCategory}
-                  onChange={(e) => setReviewFilterCategory(e.target.value)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] focus:outline-none text-xs font-bold text-[#1E2C24]"
-                >
-                  <option value="All">All Categories</option>
-                  <option value="Parenting">Parenting Coaching</option>
-                  <option value="Relationship">Relationship Repair</option>
-                  <option value="Burnout">Corporate Burnout</option>
-                  <option value="Life">Life Coaching</option>
-                  <option value="USA">USA</option>
-                  <option value="Canada">Canada</option>
-                  <option value="UK">UK</option>
-                  <option value="Australia">Australia</option>
-                </select>
+                <AnimateUIProvider checkAnimation="draw">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="px-4 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] hover:bg-white text-xs font-bold text-[#1E2C24] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <span>
+                          {({
+                            All: "All Categories",
+                            Parenting: "Parenting Coaching",
+                            Relationship: "Relationship Repair",
+                            Burnout: "Corporate Burnout",
+                            Life: "Life Coaching",
+                            USA: "USA",
+                            Canada: "Canada",
+                            UK: "UK",
+                            Australia: "Australia",
+                          } as Record<string, string>)[reviewFilterCategory] || reviewFilterCategory}
+                        </span>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#8C847C]" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuRadioGroup
+                        value={reviewFilterCategory}
+                        onValueChange={setReviewFilterCategory}
+                      >
+                        <DropdownMenuRadioItem value="All">All Categories</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Parenting">Parenting Coaching</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Relationship">Relationship Repair</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Burnout">Corporate Burnout</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Life">Life Coaching</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="USA">USA</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Canada">Canada</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="UK">UK</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Australia">Australia</DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </AnimateUIProvider>
               </div>
             </div>
 
@@ -1129,7 +1217,10 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* ─── TAB 4: LINKEDIN AUTO-POST VIEW ─── */}
+        {/* ─── TAB 4: BLOG POSTS MANAGER ─── */}
+        {activeTab === "blogs" && <BlogAdminPanel onCountChange={setBlogCount} />}
+
+        {/* ─── TAB 5: LINKEDIN AUTO-POST VIEW ─── */}
         {activeTab === "linkedin" && <LinkedInPanel />}
 
         {/* TEST CERTIFICATE PREVIEW MODAL IN ADMIN DASHBOARD */}
@@ -1395,19 +1486,33 @@ export default function AdminDashboard() {
 
                 <div>
                   <label className="block text-xs font-bold text-[#1E2C24] mb-1">Service Type / Lead Source Tag</label>
-                  <select
-                    value={editForm.serviceType}
-                    onChange={(e) => setEditForm({ ...editForm, serviceType: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] text-xs font-bold text-[#1E2C24]"
-                  >
-                    <option value="2-Min Stress Check-in Lead">2-Min Stress Check-in Lead</option>
-                    <option value="Parenting Coaching">Parenting Coaching</option>
-                    <option value="Relationship Repair">Relationship Repair</option>
-                    <option value="Counselling & Life Coaching">Counselling & Life Coaching</option>
-                    <option value="Keynote Speaking Request">Keynote Speaking Request</option>
-                    <option value="Resource Download">Resource Download</option>
-                    <option value="General Inquiry">General Inquiry</option>
-                  </select>
+                  <AnimateUIProvider checkAnimation="draw">
+                    <DropdownMenu className="w-full">
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] hover:bg-white text-xs font-bold text-[#1E2C24] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                        >
+                          <span className="truncate">{editForm.serviceType || "Select Service Type"}</span>
+                          <ChevronDown className="w-3.5 h-3.5 text-[#8C847C] shrink-0" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-full min-w-[260px]">
+                        <DropdownMenuRadioGroup
+                          value={editForm.serviceType}
+                          onValueChange={(val) => setEditForm({ ...editForm, serviceType: val })}
+                        >
+                          <DropdownMenuRadioItem value="2-Min Stress Check-in Lead">2-Min Stress Check-in Lead</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="Parenting Coaching">Parenting Coaching</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="Relationship Repair">Relationship Repair</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="Counselling & Life Coaching">Counselling &amp; Life Coaching</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="Keynote Speaking Request">Keynote Speaking Request</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="Resource Download">Resource Download</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="General Inquiry">General Inquiry</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </AnimateUIProvider>
                 </div>
 
                 <div>
@@ -1441,6 +1546,41 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
+        <AlertDialog
+          open={pendingDeleteConfirm !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDeleteConfirm(null);
+          }}
+        >
+          <AlertDialogPopup from="top">
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {pendingDeleteConfirm?.type === "lead"
+                  ? "Delete Lead Entry?"
+                  : "Delete Review?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {pendingDeleteConfirm?.type === "lead"
+                  ? "Are you sure you want to permanently delete this lead entry?"
+                  : "Are you sure you want to permanently delete this review from site storage?"}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const target = pendingDeleteConfirm;
+                  setPendingDeleteConfirm(null);
+                  if (target?.type === "lead") void executeDeleteLead(target.id);
+                  if (target?.type === "review") void executeDeleteReview(target.id);
+                }}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
 
       </div>
     </div>

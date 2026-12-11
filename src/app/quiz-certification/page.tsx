@@ -33,6 +33,15 @@ import {
   X,
   Maximize2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogPopup,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+} from "@/components/animate-ui/components/base/alert-dialog";
 
 
 interface Question {
@@ -116,6 +125,7 @@ export default function QuizCertificationPage() {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [showFullscreenCert, setShowFullscreenCert] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+  const [quizNotice, setQuizNotice] = useState<{ title: string; message: string } | null>(null);
 
   // Generate genuine certificate verification QR code linked to actual certificate ID
   useEffect(() => {
@@ -355,7 +365,10 @@ export default function QuizCertificationPage() {
       setCurrentStep(4);
     } catch (err) {
       console.error("Failed to start quiz:", err);
-      alert("Failed to load quiz questions. Please try again.");
+      setQuizNotice({
+        title: "Unable to Load Quiz",
+        message: "Failed to load quiz questions. Please try again.",
+      });
       setIsStartingQuiz(false);
     }
   };
@@ -392,7 +405,10 @@ export default function QuizCertificationPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Quiz submission failed.");
+        setQuizNotice({
+          title: "Submission Failed",
+          message: data.error || "Quiz submission failed.",
+        });
         setIsSubmittingQuiz(false);
         return;
       }
@@ -402,7 +418,10 @@ export default function QuizCertificationPage() {
       setEvaluation(data.evaluation);
       setCurrentStep(5); // Show Results
     } catch (e) {
-      alert("Error submitting quiz results.");
+      setQuizNotice({
+        title: "Submission Error",
+        message: "Error submitting quiz results.",
+      });
     } finally {
       setIsSubmittingQuiz(false);
     }
@@ -1693,7 +1712,10 @@ export default function QuizCertificationPage() {
                       onClick={() => {
                         const verifyUrl = `${window.location.origin}/quiz-certification/verify/${certificate.certificateId}`;
                         navigator.clipboard.writeText(verifyUrl).then(() => {
-                          alert("Verification URL copied to clipboard!");
+                          setQuizNotice({
+                            title: "Link Copied",
+                            message: "Verification URL copied to clipboard!",
+                          });
                         });
                       }}
                       className="px-3.5 py-2.5 rounded-full bg-white hover:bg-[#FAF6F0] border border-[#0B3C2D]/20 font-bold flex items-center gap-1.5 text-[#0B3C2D] text-xs sm:text-sm transition-all cursor-pointer shadow-2xs"
@@ -2060,6 +2082,23 @@ export default function QuizCertificationPage() {
                 </div>
               </div>
             )}
+
+            <AlertDialog
+              open={quizNotice !== null}
+              onOpenChange={(open) => {
+                if (!open) setQuizNotice(null);
+              }}
+            >
+              <AlertDialogPopup from="top">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{quizNotice?.title || "Notice"}</AlertDialogTitle>
+                  <AlertDialogDescription>{quizNotice?.message}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogAction>OK</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogPopup>
+            </AlertDialog>
 
                       </div>
       </div>

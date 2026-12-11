@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { Button, type ButtonProps } from "@/components/ui/button";
 
 interface AlertDialogContextType {
   open: boolean;
@@ -63,11 +64,16 @@ export const AlertDialogTrigger = ({
   const { setOpen } = useAlertDialog();
 
   if (render && React.isValidElement(render)) {
-    return React.cloneElement(render as React.ReactElement<any>, {
+    const elem = render as React.ReactElement<{
+      onClick?: (e: React.MouseEvent) => void;
+      children?: React.ReactNode;
+    }>;
+    return React.cloneElement(elem, {
       onClick: (e: React.MouseEvent) => {
-        (render as any).props?.onClick?.(e);
+        elem.props?.onClick?.(e);
         setOpen(true);
       },
+      children: elem.props?.children ?? children,
     });
   }
 
@@ -78,77 +84,112 @@ export const AlertDialogTrigger = ({
   );
 };
 
+export const AlertDialogPortal = ({ children }: { children: React.ReactNode }) => (
+  <>{children}</>
+);
+
+export const AlertDialogOverlay = ({
+  className = "",
+  closing = false,
+  onClick,
+}: {
+  className?: string;
+  closing?: boolean;
+  onClick?: () => void;
+}) => (
+  <div
+    data-slot="alert-dialog-overlay"
+    onClick={onClick}
+    style={{
+      animation: `${closing ? "ui-backdrop-out" : "ui-backdrop-in"} 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards`,
+    }}
+    className={`fixed inset-0 bg-[#13221C]/35 supports-[backdrop-filter]:backdrop-blur-xs transition-opacity ${className}`}
+  />
+);
+
 export interface AlertDialogPopupProps {
   from?: "bottom" | "center" | "top" | "left" | "right";
+  size?: "default" | "sm";
   className?: string;
   children: React.ReactNode;
 }
 
 export const AlertDialogPopup = ({
-  from = "bottom",
+  from = "top",
+  size = "default",
   className = "",
   children,
 }: AlertDialogPopupProps) => {
   const { open, setOpen } = useAlertDialog();
-  const [mounted, setMounted] = useState(false);
-  const [animating, setAnimating] = useState(false);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) {
-      setMounted(true);
-      // Trigger entrance animation on next frame
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setAnimating(true);
-        });
-      });
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
       document.body.style.overflow = "hidden";
-    } else {
-      setAnimating(false);
-      const timer = setTimeout(() => {
-        setMounted(false);
-      }, 250);
+      const raf = requestAnimationFrame(() => {
+        setClosing(false);
+        setRendered(true);
+        popupRef.current?.focus();
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+    if (rendered) {
       document.body.style.overflow = "";
-      return () => clearTimeout(timer);
+      const raf = requestAnimationFrame(() => {
+        setClosing(true);
+      });
+      const timer = setTimeout(() => {
+        setRendered(false);
+        setClosing(false);
+        previousFocusRef.current?.focus?.();
+      }, 220);
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+      };
     }
-  }, [open]);
+  }, [open, rendered]);
 
-  if (!mounted) return null;
+  useEffect(() => {
+    if (!rendered) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [rendered, setOpen]);
 
-  // Calculate transform according to `from` prop
-  const getInitialTransform = () => {
-    switch (from) {
-      case "bottom":
-        return "translate-y-10 scale-[0.96] opacity-0";
-      case "top":
-        return "-translate-y-10 scale-[0.96] opacity-0";
-      case "left":
-        return "-translate-x-10 scale-[0.96] opacity-0";
-      case "right":
-        return "translate-x-10 scale-[0.96] opacity-0";
-      case "center":
-      default:
-        return "scale-90 opacity-0";
-    }
-  };
+  if (!rendered && !open) return null;
 
-  const activeTransform = "translate-x-0 translate-y-0 scale-100 opacity-100";
+  const animName = closing ? `ui-popup-out-${from}` : `ui-popup-in-${from}`;
+  const animDuration = closing ? "0.2s" : "0.3s";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop with fade */}
-      <div
-        className={`fixed inset-0 bg-[#13221C]/60 backdrop-blur-sm transition-opacity duration-300 ${
-          animating ? "opacity-100" : "opacity-0"
-        }`}
-        onClick={() => setOpen(false)}
-      />
+      <AlertDialogOverlay closing={closing} onClick={() => setOpen(false)} />
 
-      {/* Popup card with spring slide & scale animation */}
       <div
-        className={`relative z-10 w-full max-w-sm sm:max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#E4DDD0] text-center overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          animating ? activeTransform : getInitialTransform()
-        } ${className}`}
+        ref={popupRef}
+        tabIndex={-1}
+        role="alertdialog"
+        aria-modal="true"
+        data-slot="alert-dialog-content"
+        data-size={size}
+        style={{
+          animation: `${animName} ${animDuration} cubic-bezier(0.16, 1, 0.3, 1) forwards`,
+        }}
+        className={`relative z-10 w-full ${
+          size === "sm" ? "max-w-xs" : "max-w-sm sm:max-w-md"
+        } bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl ring-1 ring-[#0B3C2D]/10 border border-[#E4DDD0] text-center overflow-hidden outline-none ${className}`}
       >
         {children}
       </div>
@@ -156,13 +197,34 @@ export const AlertDialogPopup = ({
   );
 };
 
+export const AlertDialogContent = AlertDialogPopup;
+
+export const AlertDialogMedia = ({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) => (
+  <div
+    data-slot="alert-dialog-media"
+    className={`bg-[#F8F4EE] mb-2 inline-flex size-11 items-center justify-center rounded-xl mx-auto ${className}`}
+  >
+    {children}
+  </div>
+);
+
 export const AlertDialogHeader = ({
   className = "",
   children,
 }: {
   className?: string;
   children: React.ReactNode;
-}) => <div className={`space-y-2 mb-5 ${className}`}>{children}</div>;
+}) => (
+  <div data-slot="alert-dialog-header" className={`space-y-2 mb-5 ${className}`}>
+    {children}
+  </div>
+);
 
 export const AlertDialogTitle = ({
   className = "",
@@ -172,6 +234,7 @@ export const AlertDialogTitle = ({
   children: React.ReactNode;
 }) => (
   <h2
+    data-slot="alert-dialog-title"
     className={`text-xl sm:text-2xl font-black text-[#13221C] tracking-tight ${className}`}
   >
     {children}
@@ -185,7 +248,10 @@ export const AlertDialogDescription = ({
   className?: string;
   children: React.ReactNode;
 }) => (
-  <p className={`text-xs sm:text-sm text-[#5E5852] leading-relaxed ${className}`}>
+  <p
+    data-slot="alert-dialog-description"
+    className={`text-xs sm:text-sm text-[#5E5852] leading-relaxed ${className}`}
+  >
     {children}
   </p>
 );
@@ -198,7 +264,8 @@ export const AlertDialogFooter = ({
   children: React.ReactNode;
 }) => (
   <div
-    className={`flex flex-col sm:flex-row items-center justify-center gap-2.5 mt-6 pt-2 ${className}`}
+    data-slot="alert-dialog-footer"
+    className={`flex flex-col-reverse sm:flex-row items-center justify-center gap-2.5 mt-6 pt-2 ${className}`}
   >
     {children}
   </div>
@@ -206,66 +273,75 @@ export const AlertDialogFooter = ({
 
 export const AlertDialogCancel = ({
   className = "",
+  variant = "outline",
+  size = "md",
   children,
   onClick,
 }: {
   className?: string;
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
   children: React.ReactNode;
   onClick?: () => void;
 }) => {
   const { setOpen } = useAlertDialog();
   return (
-    <button
+    <Button
       type="button"
+      variant={variant}
+      size={size}
+      data-slot="alert-dialog-cancel"
       onClick={() => {
         onClick?.();
         setOpen(false);
       }}
-      className={`w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-[#E4DDD0] bg-[#FAF8F5] hover:bg-[#EDE7DA] text-[#5E5852] text-xs sm:text-sm font-bold transition-all ${className}`}
+      className={`w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-[#E4DDD0] bg-[#FAF8F5] hover:bg-[#EDE7DA] text-[#5E5852] text-xs sm:text-sm font-bold cursor-pointer ${className}`}
     >
       {children}
-    </button>
+    </Button>
   );
 };
 
 export const AlertDialogAction = ({
   className = "",
+  variant = "default",
+  size = "md",
   children,
   onClick,
 }: {
   className?: string;
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
   children: React.ReactNode;
   onClick?: () => void;
 }) => {
   const { setOpen } = useAlertDialog();
   return (
-    <button
+    <Button
       type="button"
+      variant={variant}
+      size={size}
+      data-slot="alert-dialog-action"
       onClick={() => {
         onClick?.();
         setOpen(false);
       }}
-      className={`w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-[#0B3C2D] hover:bg-[#07291f] text-white text-xs sm:text-sm font-bold transition-all shadow-md ${className}`}
+      className={`w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-[#0B3C2D] hover:bg-[#07291f] text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer ${className}`}
     >
       {children}
-    </button>
+    </Button>
   );
 };
 
 export interface BaseAlertDialogDemoProps {
-  from: AlertDialogPopupProps["from"];
+  from?: AlertDialogPopupProps["from"];
 }
 
-export const BaseAlertDialogDemo = ({ from }: BaseAlertDialogDemoProps) => {
+export const BaseAlertDialogDemo = ({ from = "top" }: BaseAlertDialogDemoProps) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger>
-        <button
-          type="button"
-          className="px-4 py-2 rounded-xl border border-[#E4DDD0] bg-white hover:bg-[#FAF8F5] text-sm font-semibold"
-        >
-          Open Dialog
-        </button>
+        <Button variant="outline">Open Dialog</Button>
       </AlertDialogTrigger>
       <AlertDialogPopup from={from} className="sm:max-w-[425px]">
         <AlertDialogHeader>
@@ -283,4 +359,3 @@ export const BaseAlertDialogDemo = ({ from }: BaseAlertDialogDemoProps) => {
     </AlertDialog>
   );
 };
-

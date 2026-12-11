@@ -12,7 +12,28 @@ import {
   Share2,
   Sparkles,
   Unlink,
+  ChevronDown,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogPopup,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/animate-ui/components/base/alert-dialog";
+import {
+  AnimateUIProvider,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/animate-ui/components/radix/dropdown-menu";
 
 interface LinkedInConnection {
   status: "connected" | "reauth_required" | "disconnected" | string;
@@ -69,6 +90,7 @@ export default function LinkedInPanel() {
   const [publishing, setPublishing] = useState(false);
   const [syncingDaily, setSyncingDaily] = useState(false);
   const [selectedBlogId, setSelectedBlogId] = useState("");
+  const [confirmAction, setConfirmAction] = useState<"disconnect" | "publish" | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     () => {
       if (typeof window === "undefined") return null;
@@ -169,14 +191,7 @@ export default function LinkedInPanel() {
     }
   };
 
-  const handleDisconnect = async () => {
-    if (
-      !window.confirm(
-        "Disconnect your personal LinkedIn profile from automatic daily blog sharing?"
-      )
-    ) {
-      return;
-    }
+  const executeDisconnect = async () => {
     setDisconnecting(true);
     setFeedback(null);
     try {
@@ -198,15 +213,8 @@ export default function LinkedInPanel() {
     }
   };
 
-  const handleManualPublish = async () => {
+  const executeManualPublish = async () => {
     if (!selectedBlogId) return;
-    if (
-      !window.confirm(
-        "Publish the selected blog post live to your connected personal LinkedIn profile?"
-      )
-    ) {
-      return;
-    }
     setPublishing(true);
     setFeedback(null);
     try {
@@ -239,6 +247,12 @@ export default function LinkedInPanel() {
     } finally {
       setPublishing(false);
     }
+  };
+
+  const handleDisconnect = () => setConfirmAction("disconnect");
+  const handleManualPublish = () => {
+    if (!selectedBlogId) return;
+    setConfirmAction("publish");
   };
 
   const handleSyncDailyBlog = async () => {
@@ -486,22 +500,43 @@ export default function LinkedInPanel() {
             </div>
 
             <div className="flex flex-col md:flex-row md:items-center gap-3 min-w-0">
-              <select
-                value={selectedBlogId}
-                onChange={(e) => setSelectedBlogId(e.target.value)}
-                disabled={summary.publishedBlogs.length === 0}
-                className="w-full min-w-0 md:flex-1 max-w-full truncate px-3.5 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] text-xs font-semibold text-[#1E2C24] focus:outline-none focus:border-[#6B7F62]"
-              >
-                {summary.publishedBlogs.length === 0 ? (
-                  <option value="">No published blog posts found</option>
-                ) : (
-                  summary.publishedBlogs.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      [{b.published_date}] {b.title}
-                    </option>
-                  ))
-                )}
-              </select>
+              <AnimateUIProvider checkAnimation="draw">
+                <DropdownMenu className="w-full md:flex-1 min-w-0">
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={summary.publishedBlogs.length === 0}
+                      className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-[#E6DEC8] bg-[#FAF6F0] hover:bg-white text-xs font-semibold text-[#1E2C24] flex items-center justify-between gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <span className="truncate">
+                        {(() => {
+                          const activeBlog = summary.publishedBlogs.find((b) => b.id === selectedBlogId);
+                          return activeBlog
+                            ? `[${activeBlog.published_date}] ${activeBlog.title}`
+                            : "No published blog posts found";
+                        })()}
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-[#8C847C] shrink-0" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-full min-w-[280px] max-w-full">
+                    <DropdownMenuLabel>Select Published Blog</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup
+                      value={selectedBlogId}
+                      onValueChange={setSelectedBlogId}
+                    >
+                      {summary.publishedBlogs.map((b) => (
+                        <DropdownMenuRadioItem key={b.id} value={b.id}>
+                          <span className="truncate">
+                            [{b.published_date}] {b.title}
+                          </span>
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </AnimateUIProvider>
 
               <button
                 type="button"
@@ -578,6 +613,41 @@ export default function LinkedInPanel() {
           </div>
         </section>
       </div>
+
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        <AlertDialogPopup from="top">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction === "disconnect"
+                ? "Disconnect LinkedIn Profile?"
+                : "Publish Blog to LinkedIn?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction === "disconnect"
+                ? "Disconnect your personal LinkedIn profile from automatic daily blog sharing?"
+                : "Publish the selected blog post live to your connected personal LinkedIn profile?"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const action = confirmAction;
+                setConfirmAction(null);
+                if (action === "disconnect") void executeDisconnect();
+                if (action === "publish") void executeManualPublish();
+              }}
+            >
+              {confirmAction === "disconnect" ? "Disconnect" : "Publish Now"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </div>
   );
 }

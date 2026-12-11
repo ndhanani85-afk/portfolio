@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BLOG_CATEGORIES } from "@/lib/blogEngine";
-import { getAllPublishedPosts, getLiveStatsMap } from "@/lib/blogStore";
+import { getAllPublishedPosts, getTodayIST } from "@/lib/blogStore";
 import BlogDirectoryClient from "@/components/blog/BlogDirectoryClient";
 
 export const dynamic = "force-dynamic";
@@ -15,24 +15,29 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  const [posts, stats] = await Promise.all([
-    getAllPublishedPosts(),
-    getLiveStatsMap(),
-  ]);
+  const posts = await getAllPublishedPosts();
+  const todayDate = getTodayIST();
 
-  const enriched = posts.map((post) => ({
+  // Strip full article body sections for listing page to keep SSR payload light;
+  // live active reader counts hydrate immediately via BlogDirectoryClient polling.
+  const lightweightPosts = posts.map((post) => ({
     ...post,
-    views: stats.bySlug[post.slug]?.views ?? post.views,
-    likes: stats.bySlug[post.slug]?.likes ?? post.likes,
-    activeReaders: stats.bySlug[post.slug]?.activeReaders ?? 0,
+    sections: [],
+    gu: post.gu
+      ? {
+          ...post.gu,
+          sections: [],
+        }
+      : undefined,
+    activeReaders: 0,
   }));
 
   return (
     <BlogDirectoryClient
-      initialPosts={enriched}
-      todayDate={stats.todayDate}
-      initialTotalActive={stats.totalActiveReaders}
-      categories={BLOG_CATEGORIES.map(({ slug, label }) => ({ slug, label }))}
+      initialPosts={lightweightPosts}
+      todayDate={todayDate}
+      initialTotalActive={0}
+      categories={BLOG_CATEGORIES.map(({ slug, label, labelGu }) => ({ slug, label, labelGu }))}
     />
   );
 }

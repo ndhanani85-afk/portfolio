@@ -8,6 +8,11 @@ import { LanguageSelector } from "@/components/LanguageManager";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations } from "@/lib/translations";
 import { trackPostHogClick } from "@/lib/posthog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/animate-ui/components/radix/dropdown-menu";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -57,98 +62,102 @@ export default function Header() {
               />
             </div>
             <div>
-              <span className="text-xl font-bold tracking-tight text-[#0B3C2D] font-serif-display block">
+              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#0B3C2D] font-serif-display block whitespace-nowrap">
                 NIKUNJ DHANANI
               </span>
-              <span className="block text-[10px] font-bold text-ink-muted uppercase tracking-widest -mt-1 font-sans">
+              <span className="block text-[10px] font-bold text-ink-muted uppercase tracking-wider -mt-0.5 font-sans whitespace-nowrap">
                 {t(translations.header.subTitle)}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-7">
+          <nav className="hidden lg:flex items-center space-x-5 xl:space-x-7">
             <Link
               href="/"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.home)}
             </Link>
 
             {/* Services Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setIsServicesOpen(true)}
-              onMouseLeave={() => setIsServicesOpen(false)}
-            >
+            <DropdownMenu hoverOpen open={isServicesOpen} onOpenChange={setIsServicesOpen}>
               <Link
                 href="/services"
-                className="inline-flex items-center text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors py-2"
+                onClick={() => setIsServicesOpen(false)}
+                className="inline-flex items-center text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors py-2 whitespace-nowrap"
               >
                 {t(translations.header.services)}
-                <ChevronDown className="w-3.5 h-3.5 ml-1 text-ink-muted group-hover:text-[#0B3C2D]" />
+                <ChevronDown
+                  className={`w-3.5 h-3.5 ml-1 text-ink-muted transition-transform duration-200 ${
+                    isServicesOpen ? "rotate-180 text-[#0B3C2D]" : ""
+                  }`}
+                />
               </Link>
 
-              {isServicesOpen && (
-                <div className="absolute top-full left-0 w-64 bg-white rounded-xl shadow-xl border border-[#0B3C2D]/10 py-2 animate-fade-in">
-                  {serviceSubpages.map((sub) => (
+              <DropdownMenuContent align="start" sideOffset={4} className="w-64 p-2">
+                {serviceSubpages.map((sub) => (
+                  <DropdownMenuItem
+                    key={sub.href}
+                    className="p-0"
+                    onSelect={() => setIsServicesOpen(false)}
+                  >
                     <Link
-                      key={sub.href}
                       href={sub.href}
-                      className="block px-4 py-2.5 text-xs font-semibold text-deep-ink hover:bg-[#F8F4EE] hover:text-[#0B3C2D] transition-colors"
+                      className="block w-full px-3 py-2 text-xs font-semibold text-deep-ink hover:text-[#0B3C2D]"
                     >
                       {sub.label}
                     </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Link
               href="/about"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.about)}
             </Link>
 
             <Link
               href="/speaking"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.speaking)}
             </Link>
 
             <Link
               href="/resources"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.resources)}
             </Link>
 
             <Link
               href="/blog"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.blog)}
             </Link>
 
             <Link
               href="/faq"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.faq)}
             </Link>
 
             <Link
               href="/review-generator"
-              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors"
+              className="text-sm font-medium text-deep-ink hover:text-[#0B3C2D] transition-colors whitespace-nowrap"
             >
               {t(translations.header.reviews)}
             </Link>
           </nav>
 
           {/* Primary CTA & Language Selector */}
-          <div className="hidden md:flex items-center space-x-3">
+          <div className="hidden lg:flex items-center space-x-3 shrink-0">
             <LanguageSelector />
             <Link
               href="/contact#booking"
@@ -157,15 +166,15 @@ export default function Header() {
                   location: "desktop_nav",
                 })
               }
-              className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#0B3C2D] hover:bg-[#07291f] text-white text-sm font-semibold transition-all duration-200 shadow-md hover-lift"
+              className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#0B3C2D] hover:bg-[#07291f] text-white text-sm font-semibold transition-all duration-200 shadow-md hover-lift whitespace-nowrap"
             >
-              <Calendar className="w-4 h-4 mr-2 text-[#D98A2B]" />
+              <Calendar className="w-4 h-4 mr-2 text-[#D98A2B] shrink-0" />
               {t(translations.header.bookSession)}
             </Link>
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-2 rounded-lg text-[#0B3C2D] hover:bg-[#8CA899]/20 transition-colors"
@@ -181,10 +190,10 @@ export default function Header() {
       {isMobileMenuOpen && (
         <>
           <div
-            className="fixed inset-0 top-16 bg-[#13221C]/50 backdrop-blur-sm z-40 md:hidden"
+            className="fixed inset-0 top-16 bg-[#13221C]/50 backdrop-blur-sm z-40 lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="md:hidden absolute top-full left-0 right-0 py-6 px-6 border-b-2 border-[#0B3C2D]/10 shadow-2xl animate-fade-in bg-white z-50 max-h-[85vh] overflow-y-auto">
+          <div className="lg:hidden absolute top-full left-0 right-0 py-6 px-6 border-b-2 border-[#0B3C2D]/10 shadow-2xl animate-fade-in bg-white z-50 max-h-[85vh] overflow-y-auto">
             <nav className="flex flex-col space-y-4">
               <Link
                 href="/"
