@@ -8,6 +8,7 @@ import {
   BlogSection,
   generateDailyBlogPost,
 } from "@/lib/blogEngine";
+import { tryAutoShareBlogToLinkedIn } from "@/lib/linkedin";
 
 const KV_POSTS_KEY = "blog:posts:v1";
 const KV_PRESENCE_KEY = "blog:presence:v1";
@@ -302,6 +303,7 @@ export async function ensureDailyBlogUpToDate(forceTodayCheck = false): Promise<
         updatedPosts.push(todayPost);
         addedAny = true;
         await persistNewPost(todayPost, updatedPosts);
+        await tryAutoShareBlogToLinkedIn(todayPost);
       } else if (addedAny) {
         await persistAllPosts(updatedPosts);
       }

@@ -34,8 +34,10 @@ import {
   FileText,
   CheckCircle2,
   XCircle,
-  Eye
+  Eye,
+  Share2
 } from "lucide-react";
+import LinkedInPanel from "@/components/admin/LinkedInPanel";
 
 interface Booking {
   _id: string;
@@ -64,8 +66,8 @@ export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState("");
   
-  // Tab State: "leads" | "reviews" | "certifications"
-  const [activeTab, setActiveTab] = useState<"leads" | "reviews" | "certifications">("leads");
+  // Tab State: "leads" | "reviews" | "certifications" | "linkedin"
+  const [activeTab, setActiveTab] = useState<"leads" | "reviews" | "certifications" | "linkedin">("leads");
 
   // Quiz & Digital Certificates State
   const [certAdminData, setCertAdminData] = useState<any | null>(null);
@@ -102,8 +104,14 @@ export default function AdminDashboard() {
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [reviewFilterCategory, setReviewFilterCategory] = useState("All");
 
-  // Check session on mount
+  // Check session & optional tab param on mount
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "linkedin" || params.get("li_connected") || params.get("li_error")) {
+        setActiveTab("linkedin");
+      }
+    }
     // Check if session cookie exists by making a test request
     checkSession();
   }, []);
@@ -490,7 +498,13 @@ export default function AdminDashboard() {
                 Nikunj Dhanani • Master Practice Admin Center
               </span>
               <h1 className="text-2xl sm:text-3xl font-serif-display font-bold text-[#1E2C24]">
-                {activeTab === "leads" ? "Multi-Source Client Inquiries & Leads" : "Site Storage Client Reviews"}
+                {activeTab === "leads"
+                  ? "Multi-Source Client Inquiries & Leads"
+                  : activeTab === "reviews"
+                    ? "Site Storage Client Reviews"
+                    : activeTab === "certifications"
+                      ? "Quiz & Digital Certifications"
+                      : "LinkedIn Auto-Publishing"}
               </h1>
               <p className="text-xs text-[#5E5852] flex items-center mt-1">
                 <Database className="w-3.5 h-3.5 mr-1.5 text-[#6B7F62]" />
@@ -528,8 +542,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* PRIMARY TAB SWITCHER: Leads vs Reviews */}
-        <div className="flex items-center space-x-3 border-b border-[#E6DEC8] pb-1">
+        {/* PRIMARY TAB SWITCHER */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 border-b border-[#E6DEC8] pb-1">
           <button
             onClick={() => setActiveTab("leads")}
             className={`pb-3 px-4 text-sm font-bold transition-all border-b-2 flex items-center space-x-2 ${
@@ -567,6 +581,18 @@ export default function AdminDashboard() {
           >
             <Award className="w-4 h-4 text-[#D98A2B]" />
             <span>Quiz & Digital Certifications ({certAdminData?.stats?.totalCertificates || 0})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("linkedin")}
+            className={`pb-3 px-4 text-sm font-bold transition-all border-b-2 flex items-center space-x-2 ${
+              activeTab === "linkedin"
+                ? "border-[#1E2C24] text-[#1E2C24]"
+                : "border-transparent text-[#8C847C] hover:text-[#1E2C24]"
+            }`}
+          >
+            <Share2 className="w-4 h-4 text-[#6B7F62]" />
+            <span>LinkedIn Auto-Post</span>
           </button>
         </div>
 
@@ -1102,6 +1128,9 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
+        {/* ─── TAB 4: LINKEDIN AUTO-POST VIEW ─── */}
+        {activeTab === "linkedin" && <LinkedInPanel />}
 
         {/* TEST CERTIFICATE PREVIEW MODAL IN ADMIN DASHBOARD */}
         {previewCertModal && (

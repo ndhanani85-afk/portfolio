@@ -7,5 +7,10 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "vars": {
+    "LINKEDIN_CLIENT_ID": "77ojcx7x24cw00",
+    "LINKEDIN_REDIRECT_URI": "https://www.nikunjdhanani.com/api/linkedin/callback",
+    "PUBLIC_SITE_URL": "https://www.nikunjdhanani.com"
   }
 }

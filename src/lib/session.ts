@@ -77,3 +77,16 @@ export function getSessionCookieName(): string {
 export function getClearSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 }
+
+export async function isAdminRequest(req: Request): Promise<boolean> {
+  const cookieHeader = req.headers.get("cookie");
+  if (!cookieHeader) return false;
+  for (const part of cookieHeader.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(`${SESSION_COOKIE}=`)) {
+      const token = trimmed.slice(SESSION_COOKIE.length + 1);
+      return validateSession(token);
+    }
+  }
+  return false;
+}
