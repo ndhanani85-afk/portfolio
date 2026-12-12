@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Script from "next/script";
 import { Inter, Fraunces, Caveat, Alex_Brush, Playfair_Display, Montserrat } from "next/font/google";
 import "./globals.css";
 import MainLayoutWrapper from "@/components/MainLayoutWrapper";
 import PostHogProvider from "@/components/PostHogProvider";
+import GlobalClickLoader from "@/components/GlobalClickLoader";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -280,6 +282,9 @@ export default function RootLayout({
           </>
         )}
         <PostHogProvider>
+          <Suspense fallback={null}>
+            <GlobalClickLoader />
+          </Suspense>
           <MainLayoutWrapper>{children}</MainLayoutWrapper>
         </PostHogProvider>
       </body>

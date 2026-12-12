@@ -1,16 +1,16 @@
-# Graph Report - ndhanani_portfolio  (2026-12-11)
+# Graph Report - ndhanani_portfolio  (2026-12-12)
 
 ## Corpus Check
-- 124 files · ~1,151,309 words
+- 125 files · ~1,152,231 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 665 nodes · 1337 edges · 43 communities (34 shown, 9 thin omitted)
+- 668 nodes · 1340 edges · 41 communities (32 shown, 9 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `52922320`
+- Built from commit: `0ec45918`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -18,7 +18,6 @@
 - [[_COMMUNITY_useLanguage|useLanguage]]
 - [[_COMMUNITY_index.ts|index.ts]]
 - [[_COMMUNITY_page.tsx|page.tsx]]
-- [[_COMMUNITY_route.ts|route.ts]]
 - [[_COMMUNITY_devDependencies|devDependencies]]
 - [[_COMMUNITY_route.ts|route.ts]]
 - [[_COMMUNITY_JsonLdSchema.tsx|JsonLdSchema.tsx]]
@@ -32,7 +31,6 @@
 - [[_COMMUNITY_README|README.md]]
 - [[_COMMUNITY_page.tsx|page.tsx]]
 - [[_COMMUNITY_layout.tsx|layout.tsx]]
-- [[_COMMUNITY_button.tsx|button.tsx]]
 - [[_COMMUNITY_Booking.ts|Booking.ts]]
 - [[_COMMUNITY_Review.ts|Review.ts]]
 - [[_COMMUNITY_AGENTS|AGENTS.md]]
@@ -61,45 +59,41 @@
 10. `📊 Comprehensive Instagram Growth & Content Architecture Guide` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `ContactBookingContent()` --calls--> `useLanguage()`  [EXTRACTED]
-  src/app/contact/page.tsx → src/context/LanguageContext.tsx
 - `AboutPage()` --calls--> `useLanguage()`  [EXTRACTED]
   src/app/about/page.tsx → src/context/LanguageContext.tsx
 - `POST()` --calls--> `createSession()`  [EXTRACTED]
   src/app/api/admin/login/route.ts → src/lib/session.ts
-- `POST()` --calls--> `createManualBlogPost()`  [EXTRACTED]
-  src/app/api/blog/admin/route.ts → src/lib/blogStore.ts
-- `PATCH()` --calls--> `updateBlogPost()`  [EXTRACTED]
-  src/app/api/blog/admin/route.ts → src/lib/blogStore.ts
+- `isAdmin()` --calls--> `getSessionCookieName()`  [EXTRACTED]
+  src/app/api/blog/admin/route.ts → src/lib/session.ts
+- `isAdmin()` --calls--> `validateSession()`  [EXTRACTED]
+  src/app/api/blog/admin/route.ts → src/lib/session.ts
+- `handleSync()` --calls--> `ensureDailyBlogUpToDate()`  [EXTRACTED]
+  src/app/api/blog/cron/route.ts → src/lib/blogStore.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (43 total, 9 thin omitted)
+## Communities (41 total, 9 thin omitted)
 
 ### Community 0 - "useLanguage"
 Cohesion: 0.06
-Nodes (50): AboutPage(), FAQPage(), HomePage(), ResourcesPage(), CounsellingLifeCoachingPage(), ServicesHubPage(), ParentingCoachingPage(), RelationshipRepairPage() (+42 more)
+Nodes (52): AboutPage(), confettiList, ContactBookingContent(), FAQPage(), HomePage(), ResourcesPage(), CounsellingLifeCoachingPage(), ServicesHubPage() (+44 more)
 
 ### Community 1 - "index.ts"
-Cohesion: 0.12
-Nodes (33): GET(), POST(), GET(), POST(), GET(), POST(), POST(), GET() (+25 more)
+Cohesion: 0.16
+Nodes (28): GET(), POST(), GET(), POST(), GET(), POST(), POST(), GET() (+20 more)
 
 ### Community 2 - "page.tsx"
 Cohesion: 0.05
-Nodes (53): Booking, ReviewItem, confettiList, ContactBookingContent(), CertificateData, EvaluationResult, Question, confettiList (+45 more)
-
-### Community 3 - "route.ts"
-Cohesion: 0.18
-Nodes (21): DELETE(), GET(), POST(), DELETE(), GET(), isAdmin(), isValidCategorySlug(), PATCH() (+13 more)
+Nodes (51): Booking, ReviewItem, CertificateData, EvaluationResult, Question, confettiList, ReviewSeed, metadata (+43 more)
 
 ### Community 4 - "devDependencies"
 Cohesion: 0.06
 Nodes (31): dependencies, lucide-react, mongoose, next, nodemailer, posthog-js, qrcode, react (+23 more)
 
 ### Community 5 - "route.ts"
-Cohesion: 0.22
-Nodes (20): DELETE(), extractDateAndSlot(), GET(), getBookedSlotsForDate(), getSessionToken(), isAdmin(), normalizeTime(), POST() (+12 more)
+Cohesion: 0.08
+Nodes (51): DELETE(), GET(), POST(), extractCookie(), GET(), handleSync(), isAuthorized(), POST() (+43 more)
 
 ### Community 6 - "JsonLdSchema.tsx"
 Cohesion: 0.10
@@ -126,7 +120,7 @@ Cohesion: 0.14
 Nodes (13): 1. Identity / Basic Info (ઓળખ અને પાયાની વિગતો), 2. Services / Programs (સેવાઓ અને કાર્યક્રમો), 3. Niche / Positioning (વિશિષ્ટ પોઝિશનિંગ), 4. Credibility (વિશ્વાસપાત્રતા અને પ્રમાણપત્રો), 5. Mission / Vision (મિશન અને વિઝન), 6. Contact & Presence (સંપર્ક અને વિગતો), 7. Target Leads (કયા પ્રકારના લીડ્સ ટાર્ગેટ છે?), Nikunj Dhanani — Portfolio & Practice Master Document (+5 more)
 
 ### Community 12 - "layout.tsx"
-Cohesion: 0.15
+Cohesion: 0.12
 Nodes (10): alexBrush, caveat, fraunces, inter, jsonLd, metadata, montserrat, playfair (+2 more)
 
 ### Community 13 - "migrate-to-cf.js"
@@ -138,16 +132,12 @@ Cohesion: 0.50
 Nodes (3): Deploy on Vercel, Getting Started, Learn More
 
 ### Community 15 - "page.tsx"
-Cohesion: 0.10
-Nodes (41): GET(), redirectWithClearedCookie(), sanitizeReturnTarget(), getReturnUrl(), POST(), POST(), POST(), GET() (+33 more)
-
-### Community 18 - "button.tsx"
-Cohesion: 0.21
-Nodes (15): DELETE(), GET(), getSessionToken(), isAdmin(), deleteLocalReview(), ensureFileExists(), getFilePath(), getLocalReviews() (+7 more)
+Cohesion: 0.09
+Nodes (44): GET(), redirectWithClearedCookie(), sanitizeReturnTarget(), getReturnUrl(), POST(), POST(), POST(), GET() (+36 more)
 
 ### Community 31 - "sitemap.ts"
-Cohesion: 0.07
-Nodes (70): CATEGORY_ACCENTS, escapeXml(), GET(), wrapLines(), GET(), getLikedSlugs(), POST(), DELETE() (+62 more)
+Cohesion: 0.06
+Nodes (77): DELETE(), GET(), isAdmin(), isValidCategorySlug(), PATCH(), POST(), CATEGORY_ACCENTS, escapeXml() (+69 more)
 
 ### Community 34 - "blogEngine.ts"
 Cohesion: 0.14
@@ -179,15 +169,15 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `BlogPostRecord` connect `blogEngine.ts` to `page.tsx`, `page.tsx`, `sitemap.ts`?**
   _High betweenness centrality (0.071) - this node is a cross-community bridge._
-- **Why does `useLanguage()` connect `useLanguage` to `page.tsx`, `blogEngine.ts`?**
+- **Why does `useLanguage()` connect `useLanguage` to `blogEngine.ts`, `page.tsx`?**
   _High betweenness centrality (0.067) - this node is a cross-community bridge._
-- **Why does `checkRateLimit()` connect `index.ts` to `button.tsx`, `route.ts`, `page.tsx`?**
+- **Why does `checkRateLimit()` connect `route.ts` to `index.ts`, `page.tsx`?**
   _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **What connects `eslintConfig`, `nextConfig`, `name` to the rest of the system?**
   _207 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `useLanguage` be split into smaller, more focused modules?**
-  _Cohesion score 0.06419753086419754 - nodes in this community are weakly interconnected._
-- **Should `index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.11829268292682926 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06041165463779738 - nodes in this community are weakly interconnected._
 - **Should `page.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.05034199726402189 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.052531645569620256 - nodes in this community are weakly interconnected._
+- **Should `devDependencies` be split into smaller, more focused modules?**
+  _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
