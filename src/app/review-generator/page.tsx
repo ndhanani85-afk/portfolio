@@ -10,11 +10,11 @@ import {
   Check,
   Star,
   BookmarkCheck,
-  HeartHandshake,
   ArrowLeft,
   Layers,
   X
 } from "lucide-react";
+import { generateCounselingReview } from "@/lib/reviewGenerator";
 
 import {
   AlertDialog,
@@ -31,6 +31,16 @@ interface ReviewSeed {
   subType: string;
   mode?: "counseling";
   text: string;
+}
+
+interface SavedReviewItem {
+  _id: string;
+  name: string;
+  rating: number;
+  category: string;
+  subType?: string;
+  reviewText: string;
+  createdAt: string;
 }
 
 const confettiList = [
@@ -51,11 +61,14 @@ export default function ReviewGeneratorPage() {
 
   // Review Text state - Default is BLANK as requested
   const [reviewText, setReviewText] = useState<string>("");
+  const [reviewAuthorInput, setReviewAuthorInput] = useState<string>("");
   const [clientName, setClientName] = useState<string>("");
-  const [nameError, setNameError] = useState<string>("");
   const [rating, setRating] = useState<number>(5);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const nameDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Generation & AI simulation states
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -67,10 +80,9 @@ export default function ReviewGeneratorPage() {
 
   // Reviews pool loaded from server or seed fallback
   const [reviewsPool, setReviewsPool] = useState<ReviewSeed[]>([]);
-  const [lastIndex, setLastIndex] = useState<number>(-1);
 
   // Recently saved site reviews
-  const [recentSavedReviews, setRecentSavedReviews] = useState<any[]>([]);
+  const [recentSavedReviews, setRecentSavedReviews] = useState<SavedReviewItem[]>([]);
 
   // Fetch seeds and existing reviews on mount
   useEffect(() => {
@@ -97,6 +109,11 @@ export default function ReviewGeneratorPage() {
       }
     }
     loadData();
+    return () => {
+      if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
+      if (typingTimerRef.current) clearInterval(typingTimerRef.current);
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   // Counseling Practice Focus Areas
@@ -122,14 +139,12 @@ export default function ReviewGeneratorPage() {
   ];
 
   // Dynamic Typewriter / AI Generation Animation
-  const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
-
   const simulateAITyping = (fullText: string) => {
     if (typingTimerRef.current) clearInterval(typingTimerRef.current);
-    
+
     let currentIndex = 0;
     setReviewText("");
-    
+
     typingTimerRef.current = setInterval(() => {
       currentIndex += 3;
       if (currentIndex >= fullText.length) {
@@ -142,58 +157,57 @@ export default function ReviewGeneratorPage() {
     }, 12);
   };
 
-  // Generate / Randomly Swap Review (swaps randomly across 30 reviews in DB/seeds)
-  const handleGenerateOrSwap = (categoryOverride?: string, typeOverride?: string) => {
+  // Generate SEO/GEO/AEO Review via API with optional user name inside text
+  const handleGenerateOrSwap = async (
+    categoryOverride?: string,
+    typeOverride?: string,
+    nameOverride?: string
+  ) => {
     const activeCat = categoryOverride !== undefined ? categoryOverride : selectedCategory;
     const activeTyp = typeOverride !== undefined ? typeOverride : selectedType;
+    const activeName = (nameOverride !== undefined ? nameOverride : reviewAuthorInput).trim();
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setIsGenerating(true);
 
-    let candidates = reviewsPool.filter((r) => r.mode === "counseling" || !r.mode);
-
-    // Optional category match
-    if (activeCat !== "All") {
-      const matched = candidates.filter(
-        (r) => r.category.toLowerCase() === activeCat.toLowerCase()
-      );
-      if (matched.length > 0) {
-        candidates = matched;
-      }
-    }
-
-    // Optional format match
-    if (activeTyp !== "All") {
-      const matched = candidates.filter(
-        (r) => r.subType?.toLowerCase() === activeTyp.toLowerCase()
-      );
-      if (matched.length > 0) {
-        candidates = matched;
-      }
-    }
-
-    // Fallback if empty
-    if (candidates.length === 0) {
-      candidates = [
-        {
+    try {
+      const res = await fetch("/api/generate-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
           category: activeCat,
           subType: activeTyp,
-          mode: "counseling",
-          text: "Working with Nikunj Dhanani provided our family with deep emotional clarity and practical frameworks that gave us back daily peace. Highly recommended."
-        }
-      ];
+          reviewerName: activeName,
+        }),
+      });
+
+      const data = res.ok ? await res.json().catch(() => ({})) : {};
+      const nextText =
+        (typeof data.review === "string" && data.review.trim()) ||
+        generateCounselingReview({
+          category: activeCat,
+          subType: activeTyp,
+          reviewerName: activeName,
+          seeds: reviewsPool,
+        });
+
+      if (!controller.signal.aborted) {
+        simulateAITyping(nextText);
+      }
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      const fallback = generateCounselingReview({
+        category: activeCat,
+        subType: activeTyp,
+        reviewerName: activeName,
+        seeds: reviewsPool,
+      });
+      simulateAITyping(fallback);
     }
-
-    let nextIdx = Math.floor(Math.random() * candidates.length);
-    if (candidates.length > 1 && nextIdx === lastIndex) {
-      nextIdx = (nextIdx + 1) % candidates.length;
-    }
-    setLastIndex(nextIdx);
-
-    const chosen = candidates[nextIdx];
-
-    setTimeout(() => {
-      simulateAITyping(chosen.text);
-    }, 220);
   };
 
   // Copy to Clipboard handler
@@ -208,15 +222,15 @@ export default function ReviewGeneratorPage() {
     }
   };
 
-  // Post Review handler (Requires Name, non-technical, animates like 2nd image)
+  // Post Review handler
   const handlePostReview = async () => {
-    // 1. Validate Name is required
-    if (!clientName.trim()) {
-      setNameError("Please enter your name before posting your review.");
+    const effectiveAuthorName = (clientName || reviewAuthorInput).trim();
+    // 1. Validate Name is required when posting to site reviews
+    if (!effectiveAuthorName) {
+      setSaveError("Please enter your name before posting your review.");
       nameInputRef.current?.focus();
       return;
     }
-    setNameError("");
 
     // 2. Validate Review Text
     if (!reviewText.trim()) {
@@ -228,7 +242,7 @@ export default function ReviewGeneratorPage() {
     setSaveError("");
     try {
       const payload = {
-        name: clientName.trim(),
+        name: effectiveAuthorName,
         rating: rating,
         category: selectedCategory !== "All" ? selectedCategory : "General Counseling",
         subType: selectedType !== "All" ? selectedType : "General",
@@ -245,15 +259,16 @@ export default function ReviewGeneratorPage() {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        setSubmittedAuthor(clientName.trim());
+        setSubmittedAuthor(effectiveAuthorName);
         setSaveSuccess(true);
         setRecentSavedReviews((prev) => [data.data, ...prev]);
         try {
           await navigator.clipboard.writeText(reviewText);
           setIsCopied(true);
           setTimeout(() => setIsCopied(false), 2500);
-        } catch (e) {}
+        } catch {}
         setReviewText("");
+        setReviewAuthorInput("");
         setClientName("");
         setSelectedCategory("All");
         setSelectedType("All");
@@ -426,7 +441,58 @@ export default function ReviewGeneratorPage() {
             </div>
           </div>
 
-          {/* SECTION 3: GENERATED REVIEW BOX */}
+          {/* SECTION 3: OPTIONAL NAME IN REVIEW */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="review-author-optional-input"
+              className="block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#5E5852]"
+            >
+              3. ADD YOUR NAME INTO REVIEW <span className="font-normal text-[#8C847C]">(OPTIONAL)</span>
+            </label>
+            <div className="relative">
+              <input
+                id="review-author-optional-input"
+                type="text"
+                maxLength={40}
+                placeholder="e.g. Priya Sharma (leave blank to skip)"
+                value={reviewAuthorInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setReviewAuthorInput(val);
+                  if (!clientName || clientName === reviewAuthorInput) {
+                    setClientName(val);
+                  }
+                  if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
+                  nameDebounceRef.current = setTimeout(() => {
+                    void handleGenerateOrSwap(selectedCategory, selectedType, val);
+                  }, 600);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
+                    void handleGenerateOrSwap(selectedCategory, selectedType, reviewAuthorInput);
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-base sm:text-sm font-semibold text-[#1E293B] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0B3C2D] focus:bg-white transition-all"
+              />
+              {reviewAuthorInput.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReviewAuthorInput("");
+                    if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
+                    void handleGenerateOrSwap(selectedCategory, selectedType, "");
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#64748B] hover:text-[#1E293B] hover:bg-[#E2E8F0]/60 transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* SECTION 4: GENERATED REVIEW BOX */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <span className="font-extrabold uppercase tracking-wider text-[#5E5852] text-[11px] sm:text-xs">
@@ -600,7 +666,7 @@ export default function ReviewGeneratorPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[#334155] line-clamp-3 leading-relaxed">
-                      "{rev.reviewText}"
+                      &ldquo;{rev.reviewText}&rdquo;
                     </p>
                   </div>
 
