@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import LinkedInPanel from "@/components/admin/LinkedInPanel";
 import BlogAdminPanel from "@/components/admin/BlogAdminPanel";
+import OwnerReplyPanel, { type PortfolioReplyPrefill } from "@/components/admin/OwnerReplyPanel";
 import {
   AlertDialog,
   AlertDialogPopup,
@@ -88,6 +89,7 @@ export default function AdminDashboard() {
   
   // Tab State: "leads" | "reviews" | "certifications" | "blogs" | "linkedin"
   const [activeTab, setActiveTab] = useState<"leads" | "reviews" | "certifications" | "blogs" | "linkedin">("leads");
+  const [replyPrefill, setReplyPrefill] = useState<PortfolioReplyPrefill | null>(null);
   const [blogCount, setBlogCount] = useState<number>(0);
 
   // Quiz & Digital Certificates State
@@ -886,6 +888,9 @@ export default function AdminDashboard() {
               </div>
             </div>
 
+            {/* Owner Reply Generator Tool */}
+            <OwnerReplyPanel key={replyPrefill?.nonce || 0} prefill={replyPrefill} />
+
             {/* Reviews Filter and Search */}
             <div className="bg-[#FFFDF9] p-5 rounded-2xl border border-[#E6DEC8] shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="relative flex-grow max-w-md">
@@ -998,15 +1003,31 @@ export default function AdminDashboard() {
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#E6DEC8] flex items-center justify-between text-[11px] text-[#8C847C]">
-                      <span className="font-bold text-[#1E2C24]">{rev.name || "Anonymous Client"}</span>
-                      <span>
-                        {new Date(rev.createdAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric"
-                        })}
-                      </span>
+                    <div className="pt-3 border-t border-[#E6DEC8] flex items-center justify-between text-[11px] text-[#8C847C] gap-2">
+                      <span className="font-bold text-[#1E2C24] truncate">{rev.name || "Anonymous Client"}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReplyPrefill({
+                              reviewerName: rev.name || "Friend",
+                              category: rev.category,
+                              reviewSnippet: rev.reviewText,
+                              nonce: Date.now(),
+                            })
+                          }
+                          className="px-2 py-1 rounded-lg bg-[#EBF0E8] hover:bg-[#DDE6D8] text-[#0B3C2D] text-[10px] font-bold transition-colors cursor-pointer"
+                        >
+                          Draft Reply
+                        </button>
+                        <span>
+                          {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric"
+                          })}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}

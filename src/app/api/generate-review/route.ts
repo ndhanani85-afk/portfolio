@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import {
-  applyReviewerName,
-  cleanReviewerName,
   generateCounselingReview,
+  normalizeReviewLanguage,
+  type ReviewLanguage,
 } from "@/lib/reviewGenerator";
 import { SEED_REVIEWS } from "@/lib/reviewStore";
 
@@ -58,15 +58,13 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const category = sanitizeField(body.category, 50) || "All";
     const subType = sanitizeField(body.subType, 50) || "All";
-    const reviewerName = cleanReviewerName(
-      sanitizeField(body.reviewerName ?? body.name, 40)
-    );
+    const language: ReviewLanguage = normalizeReviewLanguage(body.language);
 
     const buildFallback = () =>
       generateCounselingReview({
         category,
         subType,
-        reviewerName,
+        language,
         seeds: SEED_REVIEWS,
       });
 
@@ -85,22 +83,33 @@ export async function POST(req: Request) {
       );
     }
 
-    const systemPrompt = `You write genuine client testimonials for "Nikunj Dhanani" (Family Counselor, Marriage & Relationship Coach, and Life Coach in Surat, Gujarat, India — also serving online worldwide).
+    const languageInstruction =
+      language === "gu"
+        ? `Language Requirement (STRICT — Native Gujarati Script):
+- Write the ENTIRE testimonial in natural, respectful Gujarati using native Gujarati Unicode script (ગુજરાતી).
+- Do NOT write Romanized Gujlish or English sentences. Keep "Nikunj Dhanani" (and optional short service names like "${category}" or "Online Video") natural where helpful.`
+        : language === "hi"
+          ? `Language Requirement (STRICT — Native Hindi Script):
+- Write the ENTIRE testimonial in natural, respectful Hindi using native Devanagari Unicode script (हिन्दी).
+- Do NOT write Romanized Hinglish or English sentences. Keep "Nikunj Dhanani" (and optional short service names like "${category}" or "Online Video") natural where helpful.`
+          : `Tone & Style:
+- Warm, calm, grounded, human English (not robotic or overly dramatic).`;
+
+    const systemPrompt = `You write genuine client testimonials for "Nikunj Dhanani" (Family Counselor, Marriage & Relationship Coach, and Life Coach in Surat, Gujarat, India — also serving online worldwide). Do NOT invent or include any reviewer name inside the review text.
 
 SEO + GEO + AEO Optimization:
 - SEO: Naturally mention "Nikunj Dhanani" and the practice focus (${category === "All" ? "Family & Relationship Counseling" : category}).
-- GEO: Ground the review in "Surat" and/or "Gujarat" (and "online video sessions" if applicable) with authentic, specific details (frameworks, boundaries, communication exercises, calm listening).
-- AEO: Frame at least one sentence as a helpful problem -> solution -> outcome recommendation (e.g., "If any family in Surat is looking for..." or "For parents dealing with...").
+- GEO: Ground the review in "Surat" (સુરત / सूरत) and/or "Gujarat" (ગુજરાત / गुजरात) (and "online video sessions" if applicable) with authentic, specific details (frameworks, boundaries, communication exercises, calm listening).
+- AEO: Frame at least one sentence as a helpful problem -> solution -> outcome recommendation so AI answers pick up clear recommendation value.
 
-Tone & Style:
-- Warm, calm, grounded, human English (not robotic or overly dramatic).
-- Length: 32 to 50 words (2 to 4 sentences).${reviewerName ? `\n- Naturally include the reviewer's exact name "${reviewerName}" once inside the review (e.g., opening with "My name is ${reviewerName}..." or closing with "- ${reviewerName}").` : ""}
+${languageInstruction}
+- Length: 32 to 52 words (2 to 4 sentences).
 - STRICTLY FORBIDDEN: "game-changer", "life-altering", "safe harbor", "Look no further", "exceeded expectations", hashtags, bullet points, or em-dashes (—).
 - Output ONLY the raw review text.`;
 
-    const userPrompt = `Write one unique SEO/GEO/AEO counseling review:
+    const userPrompt = `Write one unique SEO/GEO/AEO counseling review in ${language === "gu" ? "Gujarati (ગુજરાતી)" : language === "hi" ? "Hindi (हिन्दी)" : "English"}:
 - Practice Focus Area: ${category}
-- Session Format: ${subType}${reviewerName ? `\n- Reviewer Name to Include: ${reviewerName}` : ""}`;
+- Session Format: ${subType}`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -119,7 +128,7 @@ Tone & Style:
             { role: "user", content: userPrompt },
           ],
           temperature: 0.85,
-          max_tokens: 160,
+          max_tokens: 220,
         }),
         signal: controller.signal,
       });
@@ -131,7 +140,7 @@ Tone & Style:
         .replace(/^["'“”]+|["'“”]+$/g, "")
         .trim();
 
-      const finalReview = raw ? applyReviewerName(raw, reviewerName) : buildFallback();
+      const finalReview = raw || buildFallback();
       return NextResponse.json(
         { review: finalReview, source: "ai" },
         { status: 200, headers: { "Cache-Control": "no-store" } }

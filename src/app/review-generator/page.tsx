@@ -14,7 +14,7 @@ import {
   Layers,
   X
 } from "lucide-react";
-import { generateCounselingReview } from "@/lib/reviewGenerator";
+import { generateCounselingReview, type ReviewLanguage } from "@/lib/reviewGenerator";
 
 import {
   AlertDialog,
@@ -58,15 +58,14 @@ export default function ReviewGeneratorPage() {
   // Selected Filter Pills (Counseling Practice Mode Only)
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedType, setSelectedType] = useState<string>("All");
+  const [selectedLanguage, setSelectedLanguage] = useState<ReviewLanguage>("en");
 
   // Review Text state - Default is BLANK as requested
   const [reviewText, setReviewText] = useState<string>("");
-  const [reviewAuthorInput, setReviewAuthorInput] = useState<string>("");
   const [clientName, setClientName] = useState<string>("");
   const [rating, setRating] = useState<number>(5);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const nameDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -110,7 +109,6 @@ export default function ReviewGeneratorPage() {
     }
     loadData();
     return () => {
-      if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
       if (typingTimerRef.current) clearInterval(typingTimerRef.current);
       abortControllerRef.current?.abort();
     };
@@ -157,15 +155,15 @@ export default function ReviewGeneratorPage() {
     }, 12);
   };
 
-  // Generate SEO/GEO/AEO Review via API with optional user name inside text
+  // Generate SEO/GEO/AEO Review via API
   const handleGenerateOrSwap = async (
     categoryOverride?: string,
     typeOverride?: string,
-    nameOverride?: string
+    languageOverride?: ReviewLanguage
   ) => {
     const activeCat = categoryOverride !== undefined ? categoryOverride : selectedCategory;
     const activeTyp = typeOverride !== undefined ? typeOverride : selectedType;
-    const activeName = (nameOverride !== undefined ? nameOverride : reviewAuthorInput).trim();
+    const activeLang = languageOverride !== undefined ? languageOverride : selectedLanguage;
 
     abortControllerRef.current?.abort();
     const controller = new AbortController();
@@ -181,7 +179,7 @@ export default function ReviewGeneratorPage() {
         body: JSON.stringify({
           category: activeCat,
           subType: activeTyp,
-          reviewerName: activeName,
+          language: activeLang,
         }),
       });
 
@@ -191,7 +189,7 @@ export default function ReviewGeneratorPage() {
         generateCounselingReview({
           category: activeCat,
           subType: activeTyp,
-          reviewerName: activeName,
+          language: activeLang,
           seeds: reviewsPool,
         });
 
@@ -203,7 +201,7 @@ export default function ReviewGeneratorPage() {
       const fallback = generateCounselingReview({
         category: activeCat,
         subType: activeTyp,
-        reviewerName: activeName,
+        language: activeLang,
         seeds: reviewsPool,
       });
       simulateAITyping(fallback);
@@ -224,7 +222,7 @@ export default function ReviewGeneratorPage() {
 
   // Post Review handler
   const handlePostReview = async () => {
-    const effectiveAuthorName = (clientName || reviewAuthorInput).trim();
+    const effectiveAuthorName = clientName.trim();
     // 1. Validate Name is required when posting to site reviews
     if (!effectiveAuthorName) {
       setSaveError("Please enter your name before posting your review.");
@@ -268,7 +266,6 @@ export default function ReviewGeneratorPage() {
           setTimeout(() => setIsCopied(false), 2500);
         } catch {}
         setReviewText("");
-        setReviewAuthorInput("");
         setClientName("");
         setSelectedCategory("All");
         setSelectedType("All");
@@ -441,54 +438,39 @@ export default function ReviewGeneratorPage() {
             </div>
           </div>
 
-          {/* SECTION 3: OPTIONAL NAME IN REVIEW */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="review-author-optional-input"
-              className="block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#5E5852]"
-            >
-              3. ADD YOUR NAME INTO REVIEW <span className="font-normal text-[#8C847C]">(OPTIONAL)</span>
+          {/* SECTION 3: REVIEW LANGUAGE PREFERENCE */}
+          <div className="space-y-2">
+            <label className="block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#5E5852]">
+              3. REVIEW LANGUAGE <span className="font-normal text-[#8C847C]">(ENGLISH / ગુજરાતી / हिन्दी)</span>
             </label>
-            <div className="relative">
-              <input
-                id="review-author-optional-input"
-                type="text"
-                maxLength={40}
-                placeholder="e.g. Priya Sharma (leave blank to skip)"
-                value={reviewAuthorInput}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setReviewAuthorInput(val);
-                  if (!clientName || clientName === reviewAuthorInput) {
-                    setClientName(val);
-                  }
-                  if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
-                  nameDebounceRef.current = setTimeout(() => {
-                    void handleGenerateOrSwap(selectedCategory, selectedType, val);
-                  }, 600);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
-                    void handleGenerateOrSwap(selectedCategory, selectedType, reviewAuthorInput);
-                  }
-                }}
-                className="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-base sm:text-sm font-semibold text-[#1E293B] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0B3C2D] focus:bg-white transition-all"
-              />
-              {reviewAuthorInput.trim() && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReviewAuthorInput("");
-                    if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
-                    void handleGenerateOrSwap(selectedCategory, selectedType, "");
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#64748B] hover:text-[#1E293B] hover:bg-[#E2E8F0]/60 transition-colors cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "en", label: "🇬🇧 English" },
+                  { id: "gu", label: "🇮🇳 ગુજરાતી" },
+                  { id: "hi", label: "🇮🇳 हिन्दी" },
+                ] as const
+              ).map((lang) => {
+                const isSelected = selectedLanguage === lang.id;
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setSelectedLanguage(lang.id);
+                      void handleGenerateOrSwap(selectedCategory, selectedType, lang.id);
+                    }}
+                    className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all border active:scale-95 touch-manipulation cursor-pointer min-h-[44px] ${
+                      isSelected
+                        ? "bg-[#0B3C2D] text-white border-[#0B3C2D] shadow-sm"
+                        : "bg-[#F8F4EE] text-[#13221C] border-[#E4DDD0] hover:bg-[#EDE7DA]"
+                    }`}
+                  >
+                    {lang.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
