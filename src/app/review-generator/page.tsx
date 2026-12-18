@@ -14,7 +14,7 @@ import {
   Layers,
   X
 } from "lucide-react";
-import { generateCounselingReview, type ReviewLanguage } from "@/lib/reviewGenerator";
+import { generateCounselingReview } from "@/lib/reviewGenerator";
 
 import {
   AlertDialog,
@@ -58,7 +58,6 @@ export default function ReviewGeneratorPage() {
   // Selected Filter Pills (Counseling Practice Mode Only)
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedType, setSelectedType] = useState<string>("All");
-  const [selectedLanguage, setSelectedLanguage] = useState<ReviewLanguage>("en");
 
   // Review Text state - Default is BLANK as requested
   const [reviewText, setReviewText] = useState<string>("");
@@ -158,12 +157,10 @@ export default function ReviewGeneratorPage() {
   // Generate SEO/GEO/AEO Review via API
   const handleGenerateOrSwap = async (
     categoryOverride?: string,
-    typeOverride?: string,
-    languageOverride?: ReviewLanguage
+    typeOverride?: string
   ) => {
     const activeCat = categoryOverride !== undefined ? categoryOverride : selectedCategory;
     const activeTyp = typeOverride !== undefined ? typeOverride : selectedType;
-    const activeLang = languageOverride !== undefined ? languageOverride : selectedLanguage;
 
     abortControllerRef.current?.abort();
     const controller = new AbortController();
@@ -179,7 +176,6 @@ export default function ReviewGeneratorPage() {
         body: JSON.stringify({
           category: activeCat,
           subType: activeTyp,
-          language: activeLang,
         }),
       });
 
@@ -189,7 +185,6 @@ export default function ReviewGeneratorPage() {
         generateCounselingReview({
           category: activeCat,
           subType: activeTyp,
-          language: activeLang,
           seeds: reviewsPool,
         });
 
@@ -201,7 +196,6 @@ export default function ReviewGeneratorPage() {
       const fallback = generateCounselingReview({
         category: activeCat,
         subType: activeTyp,
-        language: activeLang,
         seeds: reviewsPool,
       });
       simulateAITyping(fallback);
@@ -432,42 +426,6 @@ export default function ReviewGeneratorPage() {
                   >
                     <span className="text-sm">{format.icon}</span>
                     <span>{format.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* SECTION 3: REVIEW LANGUAGE PREFERENCE */}
-          <div className="space-y-2">
-            <label className="block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#5E5852]">
-              3. REVIEW LANGUAGE <span className="font-normal text-[#8C847C]">(ENGLISH / ગુજરાતી / हिन्दी)</span>
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: "en", label: "🇬🇧 English" },
-                  { id: "gu", label: "🇮🇳 ગુજરાતી" },
-                  { id: "hi", label: "🇮🇳 हिन्दी" },
-                ] as const
-              ).map((lang) => {
-                const isSelected = selectedLanguage === lang.id;
-                return (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setSelectedLanguage(lang.id);
-                      void handleGenerateOrSwap(selectedCategory, selectedType, lang.id);
-                    }}
-                    className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all border active:scale-95 touch-manipulation cursor-pointer min-h-[44px] ${
-                      isSelected
-                        ? "bg-[#0B3C2D] text-white border-[#0B3C2D] shadow-sm"
-                        : "bg-[#F8F4EE] text-[#13221C] border-[#E4DDD0] hover:bg-[#EDE7DA]"
-                    }`}
-                  >
-                    {lang.label}
                   </button>
                 );
               })}

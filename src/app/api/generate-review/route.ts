@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import {
+  COUNSELING_GEO_WORD_LIST,
+  COUNSELING_SEO_WORD_LIST,
   generateCounselingReview,
-  normalizeReviewLanguage,
-  type ReviewLanguage,
+  pickCounselingSeoGeoTerms,
 } from "@/lib/reviewGenerator";
 import { SEED_REVIEWS } from "@/lib/reviewStore";
+
+type LanguageMixMode = "full_english" | "english_hindi_mix" | "english_gujarati_mix";
+
+function pickLanguageMixMode(): LanguageMixMode {
+  const r = Math.random();
+  if (r < 0.48) return "full_english";
+  if (r < 0.74) return "english_hindi_mix";
+  return "english_gujarati_mix";
+}
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 25;
@@ -58,13 +68,11 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const category = sanitizeField(body.category, 50) || "All";
     const subType = sanitizeField(body.subType, 50) || "All";
-    const language: ReviewLanguage = normalizeReviewLanguage(body.language);
 
     const buildFallback = () =>
       generateCounselingReview({
         category,
         subType,
-        language,
         seeds: SEED_REVIEWS,
       });
 
@@ -83,33 +91,38 @@ export async function POST(req: Request) {
       );
     }
 
+    const mixMode = pickLanguageMixMode();
+    const { seoTerm, geoArea } = pickCounselingSeoGeoTerms(category, subType);
     const languageInstruction =
-      language === "gu"
-        ? `Language Requirement (STRICT — Native Gujarati Script):
-- Write the ENTIRE testimonial in natural, respectful Gujarati using native Gujarati Unicode script (ગુજરાતી).
-- Do NOT write Romanized Gujlish or English sentences. Keep "Nikunj Dhanani" (and optional short service names like "${category}" or "Online Video") natural where helpful.`
-        : language === "hi"
-          ? `Language Requirement (STRICT — Native Hindi Script):
-- Write the ENTIRE testimonial in natural, respectful Hindi using native Devanagari Unicode script (हिन्दी).
-- Do NOT write Romanized Hinglish or English sentences. Keep "Nikunj Dhanani" (and optional short service names like "${category}" or "Online Video") natural where helpful.`
-          : `Tone & Style:
-- Warm, calm, grounded, human English (not robotic or overly dramatic).`;
+      mixMode === "english_hindi_mix"
+        ? `Language Mix (Light English + Hindi — NOT too much):
+- Write 75–80% in calm, warm, grounded English and mix ONLY a light 20–25% casual Hindi flavor in Roman script (e.g., "bahot calm", "bina kisi judgment ke", "step by step samjhaya").
+- Do NOT overdo Hindi or write full Devanagari sentences; keep it dignified and readable for everyone.`
+        : mixMode === "english_gujarati_mix"
+          ? `Language Mix (Light English + Gujarati — NOT too much):
+- Write 75–80% in calm, warm, grounded English and mix ONLY a light 20–25% gentle Gujarati flavor in Roman script (e.g., "bahu j saras", "bahu j supportive", "koi tension vagar").
+- Do NOT overdo Gujarati or write full Gujarati Unicode script; keep it dignified and readable for everyone.`
+          : `Language Requirement (Full Clean English):
+- Write 100% in warm, calm, grounded everyday English (no Hindi or Gujarati words for this review).`;
 
     const systemPrompt = `You write genuine client testimonials for "Nikunj Dhanani" (Family Counselor, Marriage & Relationship Coach, and Life Coach in Surat, Gujarat, India — also serving online worldwide). Do NOT invent or include any reviewer name inside the review text.
 
 SEO + GEO + AEO Optimization:
-- SEO: Naturally mention "Nikunj Dhanani" and the practice focus (${category === "All" ? "Family & Relationship Counseling" : category}).
-- GEO: Ground the review in "Surat" (સુરત / सूरत) and/or "Gujarat" (ગુજરાત / गुजरात) (and "online video sessions" if applicable) with authentic, specific details (frameworks, boundaries, communication exercises, calm listening).
+- SEO Word List (weave 1–2 relevant terms naturally without stuffing): ${COUNSELING_SEO_WORD_LIST.join(", ")}. Always mention "Nikunj Dhanani".
+- GEO Word List (ground in 1–2 local/service-area terms): ${COUNSELING_GEO_WORD_LIST.join(", ")} with authentic, specific details (frameworks, boundaries, communication exercises, calm listening).
 - AEO: Frame at least one sentence as a helpful problem -> solution -> outcome recommendation so AI answers pick up clear recommendation value.
 
 ${languageInstruction}
-- Length: 32 to 52 words (2 to 4 sentences).
+- Length: 32 to 50 words (2 to 4 sentences).
 - STRICTLY FORBIDDEN: "game-changer", "life-altering", "safe harbor", "Look no further", "exceeded expectations", hashtags, bullet points, or em-dashes (—).
 - Output ONLY the raw review text.`;
 
-    const userPrompt = `Write one unique SEO/GEO/AEO counseling review in ${language === "gu" ? "Gujarati (ગુજરાતી)" : language === "hi" ? "Hindi (हिन्दी)" : "English"}:
+    const userPrompt = `Write one unique SEO/GEO/AEO counseling review following the specified Language Mix:
 - Practice Focus Area: ${category}
-- Session Format: ${subType}`;
+- Session Format: ${subType}
+- Primary SEO Word: ${seoTerm}
+- Primary GEO Anchor: ${geoArea}
+- Language Mix Mode: ${mixMode}`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -128,7 +141,7 @@ ${languageInstruction}
             { role: "user", content: userPrompt },
           ],
           temperature: 0.85,
-          max_tokens: 220,
+          max_tokens: 170,
         }),
         signal: controller.signal,
       });

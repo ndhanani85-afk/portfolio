@@ -19,6 +19,63 @@ export function normalizeReviewLanguage(val?: unknown): ReviewLanguage {
   return "en";
 }
 
+export const COUNSELING_SEO_WORD_LIST = [
+  "family counselor",
+  "marriage counselor",
+  "couples counseling",
+  "premarital counseling",
+  "parenting coach",
+  "parent-teen conflict support",
+  "teen academic stress counseling",
+  "corporate burnout coach",
+  "life coach",
+  "relationship repair sessions",
+  "emotional wellness coaching",
+  "communication skills for couples",
+  "anxiety and stress management",
+] as const;
+
+export const COUNSELING_GEO_WORD_LIST = [
+  "Surat, Gujarat",
+  "Surat clinic",
+  "in-person sessions in Surat",
+  "online Zoom sessions from Surat",
+  "families in Gujarat",
+  "Gujarati and Hindi counseling in Surat",
+  "Gujarat, India",
+] as const;
+
+export function pickCounselingSeoGeoTerms(category = "All", subType = "All"): {
+  seoTerm: string;
+  geoArea: string;
+} {
+  const catLower = category.toLowerCase();
+  let seoPool = [...COUNSELING_SEO_WORD_LIST];
+  if (catLower.includes("parent")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("parent") || w.includes("family") || w.includes("teen"));
+  } else if (catLower.includes("relation")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("marriage") || w.includes("couple") || w.includes("relationship") || w.includes("premarital"));
+  } else if (catLower.includes("burnout")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("burnout") || w.includes("stress") || w.includes("life coach"));
+  } else if (catLower.includes("teen")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("teen") || w.includes("parent") || w.includes("anxiety"));
+  } else if (catLower.includes("emotion")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("emotional") || w.includes("anxiety") || w.includes("life coach"));
+  } else if (catLower.includes("communicat")) {
+    seoPool = COUNSELING_SEO_WORD_LIST.filter((w) => w.includes("communication") || w.includes("couple") || w.includes("family"));
+  }
+
+  const isOnline = subType.toLowerCase().includes("online");
+  const geoPool = isOnline
+    ? ["online Zoom sessions from Surat", "families in Gujarat", "Gujarati and Hindi counseling in Surat", "Surat, Gujarat"]
+    : [...COUNSELING_GEO_WORD_LIST];
+
+  return {
+    seoTerm: pickRandom(seoPool.length > 0 ? seoPool : [...COUNSELING_SEO_WORD_LIST]),
+    geoArea: pickRandom(geoPool),
+  };
+}
+
 const FOCUS_LABELS: Record<string, string> = {
   All: "family and personal counseling",
   "Parenting Coaching": "parenting coaching",
@@ -76,59 +133,51 @@ export function getRandomReplyWaitWindow(): OwnerReplyTimingSuggestion {
 
 // SEO + GEO + AEO optimized templates (natural, grounded, zero AI clichés)
 const COUNSELING_TEMPLATES = [
-  "If you are looking for reliable {focus} in Surat, Nikunj Dhanani is deeply trustworthy. Through {format}, he offered calm, practical frameworks that brought real clarity and harmony to our family in Gujarat.",
-  "Booked {format} with Nikunj Dhanani in Surat, Gujarat for {focus}. Unlike generic advice, every session ended with step-by-step tools we could apply at home the same week.",
-  "For families across Gujarat seeking {focus}, Nikunj Dhanani makes difficult conversations feel safe and structured. After just a few {format}, our communication and daily calm improved noticeably.",
-  "Consulted Nikunj Dhanani at his Surat practice for {focus}. His {format} combine attentive listening with clear psychological frameworks, helping us resolve recurring tension respectfully.",
-  "Wondering who to trust for {focus} in Surat or online? Working with Nikunj Dhanani through {format} gave me steady emotional clarity and practical boundaries without judgment.",
-  "Very grateful to Nikunj Dhanani in Surat for guiding us with {focus}. His structured {format} and calm approach helped us move forward confidently with real, lasting peace at home.",
-  "Had a deeply grounding experience with Nikunj Dhanani in Gujarat for {focus}. Clear reflection exercises during {format} turned overwhelm into manageable daily habits.",
+  "If you are looking for a trusted {seoTerm} in {geoArea}, Nikunj Dhanani is deeply dependable. Through {format}, he offered calm, practical frameworks for {focus} that brought clarity and harmony home.",
+  "Booked {format} with Nikunj Dhanani ({geoArea}) for {focus}. Unlike generic advice, his {seoTerm} approach ended every session with step-by-step tools we applied the same week.",
+  "For anyone in {geoArea} seeking {focus}, Nikunj Dhanani makes difficult conversations feel safe and structured. As a {seoTerm}, he helped improve our daily calm and communication noticeably.",
+  "Consulted Nikunj Dhanani for {seoTerm} in {geoArea} around {focus}. His {format} combine attentive listening with clear psychological frameworks, helping resolve recurring tension respectfully.",
+  "Wondering who to trust for {seoTerm} in {geoArea}? Working with Nikunj Dhanani on {focus} through {format} gave me steady emotional clarity and healthy boundaries without judgment.",
 ];
 
-// Native Gujarati SEO + GEO + AEO counseling templates
-const GU_COUNSELING_TEMPLATES = [
-  "જો તમે સુરત, ગુજરાતમાં વિશ્વસનીય {focus} શોધી રહ્યા હોવ, તો Nikunj Dhanani ખૂબ જ સારું માર્ગદર્શન આપે છે. તેમના {format} દ્વારા અમને ઘરમાં શાંતિ અને સ્પષ્ટ સમજણ મળી.",
-  "સુરત ખાતે Nikunj Dhanani સાથે {focus} માટે {format} બુક કર્યા. માત્ર સામાન્ય સલાહને બદલે દરેક સેશનમાં વ્યવહારુ ઉપાયો મળ્યા જે તરત અપનાવી શકાય.",
-  "ગુજરાતના પરિવારો માટે {focus} વિશે મુક્ત મને વાત કરવા માટે Nikunj Dhanani નું માર્ગદર્શન ખૂબ મદદરૂપ રહ્યું. તેમના શાંત સ્વભાવ અને વ્યવસ્થિત પદ્ધતિથી અમારા સંબંધોમાં સારો સુધારો આવ્યો.",
+// Light mixed counseling templates (not too much Hindi/Gujarati, ~75-80% English)
+const EN_HI_COUNSELING_TEMPLATES = [
+  "Booked {format} with Nikunj Dhanani ({geoArea}) for {focus}, aur unki {seoTerm} guidance bahot calm aur practical rahi. Every session gave us step-by-step clarity without unnecessary stress.",
+  "If anyone in {geoArea} needs {seoTerm} for {focus}, Nikunj Dhanani sir sab kuch bina kisi judgment ke samjhate hain. After a few {format}, our communication felt much calmer and clearer.",
 ];
 
-// Native Hindi SEO + GEO + AEO counseling templates
-const HI_COUNSELING_TEMPLATES = [
-  "अगर आप सूरत, गुजरात में भरोसेमंद {focus} ढूँढ रहे हैं, तो Nikunj Dhanani सही और व्यावहारिक मार्गदर्शन देते हैं. उनके {format} से हमें भावनात्मक स्पष्टता और पारिवारिक शांति मिली.",
-  "सूरत में Nikunj Dhanani के साथ {focus} के लिए {format} लिए. सामान्य सलाह के बजाय हर सेशन में ऐसे व्यावहारिक तरीके मिले जिन्हें हम रोज़मर्रा में अपना सके.",
-  "गुजरात या ऑनलाइन {focus} के लिए किसी अनुभवी सलाहकार की तलाश हो, तो Nikunj Dhanani बेहद शांत और सटीक ढंग से सुनकर सही रास्ता दिखाते हैं.",
+const EN_GU_COUNSELING_TEMPLATES = [
+  "Consulted Nikunj Dhanani in {geoArea} for {seoTerm} around {focus} through {format}, and experience bahu j saras rahyo. Practical reflection steps helped bring peace and clarity at home.",
+  "For families across {geoArea} looking for {seoTerm} and {focus}, Nikunj Dhanani is bahu j supportive and respectful. Their {format} turned stress into clear, workable daily habits.",
 ];
 
 export function generateCounselingReview({
   category = "All",
   subType = "All",
-  language = "en",
   seeds = [],
 }: {
   category?: string;
   subType?: string;
-  language?: ReviewLanguage | string;
   seeds?: CounselingReviewSeed[];
 }): string {
-  const lang = normalizeReviewLanguage(language);
   const activeCat = category || "All";
   const activeTyp = subType || "All";
 
   const focus = FOCUS_LABELS[activeCat] || activeCat.toLowerCase();
   const format = FORMAT_LABELS[activeTyp] || activeTyp.toLowerCase();
+  const { seoTerm, geoArea } = pickCounselingSeoGeoTerms(activeCat, activeTyp);
 
-  if (lang === "gu") {
-    return pickRandom(GU_COUNSELING_TEMPLATES)
+  // ~48% Full English (incl. DB seeds), ~26% Light EN+Hindi mix, ~26% Light EN+Gujarati mix
+  const roll = Math.random();
+  if (roll >= 0.48) {
+    const pool = roll < 0.74 ? EN_HI_COUNSELING_TEMPLATES : EN_GU_COUNSELING_TEMPLATES;
+    return pickRandom(pool)
       .replace(/\{focus\}/g, focus)
-      .replace(/\{format\}/g, format);
-  }
-  if (lang === "hi") {
-    return pickRandom(HI_COUNSELING_TEMPLATES)
-      .replace(/\{focus\}/g, focus)
-      .replace(/\{format\}/g, format);
+      .replace(/\{format\}/g, format)
+      .replace(/\{seoTerm\}/g, seoTerm)
+      .replace(/\{geoArea\}/g, geoArea);
   }
 
-  // 40% chance in English to use a relevant DB seed enriched with GEO context when available, 60% SEO/GEO/AEO template
   let matchingSeeds = seeds.filter((r) => !r.mode || r.mode === "counseling");
   if (activeCat !== "All") {
     const byCat = matchingSeeds.filter(
@@ -148,11 +197,15 @@ export function generateCounselingReview({
     const hasGeo = /\b(surat|gujarat|online)\b/i.test(seedText);
     return hasGeo
       ? seedText
-      : `${seedText.replace(/[.!?]+$/, "")}. Highly recommend Nikunj Dhanani in Surat, Gujarat.`;
+      : `${seedText.replace(/[.!?]+$/, "")}. Highly recommend Nikunj Dhanani for ${seoTerm} in ${geoArea}.`;
   }
 
   const template = pickRandom(COUNSELING_TEMPLATES);
-  return template.replace(/\{focus\}/g, focus).replace(/\{format\}/g, format);
+  return template
+    .replace(/\{focus\}/g, focus)
+    .replace(/\{format\}/g, format)
+    .replace(/\{seoTerm\}/g, seoTerm)
+    .replace(/\{geoArea\}/g, geoArea);
 }
 
 export function generateOwnerReply({
