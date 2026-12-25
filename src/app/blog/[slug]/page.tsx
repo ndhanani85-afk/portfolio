@@ -15,6 +15,7 @@ export async function generateMetadata(context: {
     return { title: "Article Not Found" };
   }
   const url = `https://www.nikunjdhanani.com/blog/${post.slug}`;
+  const ogImage = `https://www.nikunjdhanani.com/api/blog/image/${post.slug}`;
   return {
     title: post.title,
     description: post.excerpt,
@@ -26,7 +27,13 @@ export async function generateMetadata(context: {
       publishedTime: post.publishedAt,
       authors: ["Nikunj Dhanani"],
       url,
-      images: [`/api/blog/image/${post.slug}`],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [ogImage],
     },
   };
 }
@@ -51,13 +58,22 @@ export default async function BlogPostPage(context: {
     .sort((a, b) => (a.categorySlug === post.categorySlug ? -1 : 1) - (b.categorySlug === post.categorySlug ? -1 : 1))
     .slice(0, 3);
 
+  const canonicalUrl = `https://www.nikunjdhanani.com/blog/${post.slug}`;
+  const imageUrl = `https://www.nikunjdhanani.com/api/blog/image/${post.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
+    image: [imageUrl],
+    inLanguage: post.gu ? ["en-IN", "gu-IN"] : "en-IN",
+    articleSection: post.category,
     datePublished: post.publishedDate,
     dateModified: post.publishedDate,
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", "article p:first-of-type"],
+    },
     author: {
       "@type": "Person",
       name: "Nikunj Dhanani",
@@ -67,8 +83,26 @@ export default async function BlogPostPage(context: {
       "@type": "Organization",
       name: "Nikunj Dhanani Counseling",
       url: "https://www.nikunjdhanani.com",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://www.nikunjdhanani.com/logo.png",
+      },
     },
-    mainEntityOfPage: `https://www.nikunjdhanani.com/blog/${post.slug}`,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalUrl,
+    },
+    url: canonicalUrl,
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.nikunjdhanani.com" },
+      { "@type": "ListItem", position: 2, name: "Blog", item: "https://www.nikunjdhanani.com/blog" },
+      { "@type": "ListItem", position: 3, name: post.title, item: canonicalUrl },
+    ],
   };
 
   return (
@@ -76,6 +110,10 @@ export default async function BlogPostPage(context: {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
 
       <BlogPostClient

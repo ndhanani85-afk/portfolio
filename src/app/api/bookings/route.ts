@@ -135,6 +135,50 @@ async function getBookedSlotsForDate(targetDate: string): Promise<string[]> {
   return Array.from(bookedSet);
 }
 
+const ALREADY_REGISTERED_MESSAGE =
+  "Inquiry is already registered with this email or phone number. You can register again once your current inquiry is completed.";
+const COMPLETED_STATUSES = new Set(["completed", "converted", "closed", "cancelled", "rejected"]);
+
+function isBookingActive(item: { status?: string | null; message?: string | null }): boolean {
+  const status = String(item.status || "pending").trim().toLowerCase();
+  if (COMPLETED_STATUSES.has(status)) return false;
+  if (typeof item.message === "string" && item.message.includes("[COMPLETED]")) return false;
+  return true;
+}
+
+async function hasActiveBookingForContact(email: string, phone: string): Promise<boolean> {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const phoneDigits = (phone || "").replace(/\D/g, "");
+  const last10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : "";
+
+  const matches = (item: { email?: string | null; phone?: string | null; status?: string | null; message?: string | null }) => {
+    if (!isBookingActive(item)) return false;
+    const rowEmail = String(item.email || "").trim().toLowerCase();
+    const rowDigits = String(item.phone || "").replace(/\D/g, "");
+    const emailHit = cleanEmail.length > 3 && rowEmail === cleanEmail;
+    const phoneHit = Boolean(last10) && rowDigits.length >= 10 && rowDigits.slice(-10) === last10;
+    return emailHit || phoneHit;
+  };
+
+  try {
+    const local = getLocalBookings();
+    if (local.some(matches)) return true;
+  } catch (e) {
+    console.warn("[ActiveBookingCheck] Local store error:", e);
+  }
+
+  try {
+    const { data, error } = await supabaseAdmin.from("bookings").select("*");
+    if (!error && Array.isArray(data) && data.some(matches)) {
+      return true;
+    }
+  } catch (e) {
+    console.warn("[ActiveBookingCheck] Supabase check notice:", e);
+  }
+
+  return false;
+}
+
 // POST: Submit a new booking / Quiz lead / Contact form (INSTANT < 50ms)
 export async function POST(req: Request) {
   maybeCleanupStaleEntries();
@@ -234,6 +278,18 @@ export async function POST(req: Request) {
       );
     }
 
+    // Block duplicate registration while an inquiry/booking is pending / not completed
+    if (await hasActiveBookingForContact(leadEmail, leadPhone)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: ALREADY_REGISTERED_MESSAGE,
+          message: ALREADY_REGISTERED_MESSAGE,
+        },
+        { status: 409 }
+      );
+    }
+
     const bookingId = `lead_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     const newRecord: BookingRecord = {
       _id: bookingId,
@@ -244,6 +300,7 @@ export async function POST(req: Request) {
       message: finalMessage,
       date: rawDate,
       time: rawTime,
+      status: "pending",
       createdAt: new Date().toISOString(),
     };
 
@@ -447,26 +504,35 @@ export async function PUT(req: Request) {
     }
 
     const body = await req.json();
-    const { id, name, email, phone, serviceType, message } = body;
+    const { id, name, email, phone, serviceType, message, status } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Booking ID is required" }, { status: 400 });
     }
 
-    const updateData = { name, email, phone, serviceType, message };
+    const cleanStatus = typeof status === "string" && status.trim() ? status.trim().toLowerCase() : undefined;
+    const updateData: Partial<BookingRecord> = { name, email, phone, serviceType, message };
+    if (cleanStatus) updateData.status = cleanStatus;
     const updated = updateLocalBooking(id, updateData);
 
     try {
-      await supabaseAdmin
+      const payload: Record<string, unknown> = {
+        name,
+        email,
+        phone,
+        service_type: serviceType,
+        message,
+      };
+      if (cleanStatus) payload.status = cleanStatus;
+      const { error } = await supabaseAdmin
         .from("bookings")
-        .update({
-          name,
-          email,
-          phone,
-          service_type: serviceType,
-          message,
-        })
+        .update(payload)
         .eq("id", id);
+      if (error && cleanStatus && /column.*status/i.test(error.message || "")) {
+        // Fallback if optional status column migration hasn't been executed yet
+        delete payload.status;
+        await supabaseAdmin.from("bookings").update(payload).eq("id", id);
+      }
     } catch (e) {
       console.log("[Supabase PUT notice]:", e);
     }

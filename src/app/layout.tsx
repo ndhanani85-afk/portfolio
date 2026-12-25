@@ -80,6 +80,9 @@ export const metadata: Metadata = {
       "hi-IN": "https://www.nikunjdhanani.com",
       "gu-IN": "https://www.nikunjdhanani.com",
     },
+    types: {
+      "application/rss+xml": "https://www.nikunjdhanani.com/rss.xml",
+    },
   },
   robots: {
     index: true,

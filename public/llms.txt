@@ -50,10 +50,15 @@
 
 ## Key Website Pages & Resources
 - **Home**: https://www.nikunjdhanani.com
+- **Blog (Parenting, Marriage & Mental Wellness Articles — EN & GU)**: https://www.nikunjdhanani.com/blog
+- **RSS Feed (Latest Articles)**: https://www.nikunjdhanani.com/rss.xml
 - **Services Directory**: https://www.nikunjdhanani.com/services
 - **About Nikunj Dhanani**: https://www.nikunjdhanani.com/about
 - **Frequently Asked Questions (FAQ)**: https://www.nikunjdhanani.com/faq
 - **Book Session / Contact**: https://www.nikunjdhanani.com/contact
 - **Free Wellness Guides & Toolkits**: https://www.nikunjdhanani.com/resources
+- **Family Guide**: https://www.nikunjdhanani.com/resources/family-guide
+- **Parenting Book**: https://www.nikunjdhanani.com/resources/parenting-book
+- **Stress Toolkit**: https://www.nikunjdhanani.com/resources/stress-toolkit
 - **Client Reviews & Testimonials**: https://www.nikunjdhanani.com/reviews
 - **Workshops & Public Speaking**: https://www.nikunjdhanani.com/speaking
