@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 
 const CLICKABLE_SELECTOR =
   'a, button, [role="button"], input[type="submit"], input[type="button"], summary, [data-clickable], [onclick]';
@@ -44,28 +43,16 @@ export default function GlobalClickLoader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [visible, setVisible] = useState(false);
-  const [showBadge, setShowBadge] = useState(false);
-  const [badgeLabel, setBadgeLabel] = useState("Loading...");
-  const [progress, setProgress] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [label, setLabel] = useState("Loading...");
 
-  const modeRef = useRef<"idle" | "pulse" | "nav" | "fetch">("idle");
+  const modeRef = useRef<"idle" | "nav" | "fetch">("idle");
   const lastClickAtRef = useRef(0);
   const activeFetchCountRef = useRef(0);
-  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialRouteRef = useRef(true);
 
-  const clearAllTimers = useCallback(() => {
-    if (progressTimerRef.current) {
-      clearInterval(progressTimerRef.current);
-      progressTimerRef.current = null;
-    }
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
+  const clearSafetyTimer = useCallback(() => {
     if (safetyTimerRef.current) {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
@@ -73,63 +60,26 @@ export default function GlobalClickLoader() {
   }, []);
 
   const finishLoader = useCallback(() => {
-    clearAllTimers();
+    clearSafetyTimer();
     if (modeRef.current === "idle") return;
     modeRef.current = "idle";
-    setProgress(100);
-    hideTimerRef.current = setTimeout(() => {
-      setVisible(false);
-      setShowBadge(false);
-      setProgress(0);
-    }, 240);
-  }, [clearAllTimers]);
+    setIsLoading(false);
+  }, [clearSafetyTimer]);
 
   const startActiveLoader = useCallback(
-    (mode: "nav" | "fetch", label: string) => {
-      clearAllTimers();
+    (mode: "nav" | "fetch", nextLabel: string) => {
+      clearSafetyTimer();
       modeRef.current = mode;
-      setVisible(true);
-      setShowBadge(true);
-      setBadgeLabel(label);
-      setProgress((prev) => (prev > 22 && prev < 90 ? prev : 28));
-
-      progressTimerRef.current = setInterval(() => {
-        setProgress((prev) => {
-          if (prev < 65) return prev + 10;
-          if (prev < 86) return prev + 3.5;
-          if (prev < 94) return prev + 0.6;
-          return prev;
-        });
-      }, 140);
+      setLabel(nextLabel);
+      setIsLoading(true);
 
       safetyTimerRef.current = setTimeout(() => {
         activeFetchCountRef.current = 0;
         finishLoader();
       }, 8000);
     },
-    [clearAllTimers, finishLoader]
+    [clearSafetyTimer, finishLoader]
   );
-
-  const pulseFeedback = useCallback(() => {
-    if (modeRef.current === "nav" || modeRef.current === "fetch") return;
-    clearAllTimers();
-    modeRef.current = "pulse";
-    setVisible(true);
-    setShowBadge(false);
-    setProgress(42);
-
-    hideTimerRef.current = setTimeout(() => {
-      if (modeRef.current !== "pulse") return;
-      setProgress(100);
-      hideTimerRef.current = setTimeout(() => {
-        if (modeRef.current === "pulse") {
-          modeRef.current = "idle";
-          setVisible(false);
-          setProgress(0);
-        }
-      }, 200);
-    }, 110);
-  }, [clearAllTimers]);
 
   // Complete route loader whenever Next.js commits a navigation
   useEffect(() => {
@@ -156,6 +106,12 @@ export default function GlobalClickLoader() {
     };
 
     const handleClick = (e: MouseEvent) => {
+      if (modeRef.current === "nav" || modeRef.current === "fetch") {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
       const rawTarget = e.target;
       if (!(rawTarget instanceof Element)) return;
 
@@ -178,15 +134,30 @@ export default function GlobalClickLoader() {
 
       if (anchor && isNavigableAnchor(anchor, e)) {
         startActiveLoader("nav", "Loading...");
-      } else {
-        pulseFeedback();
       }
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = (e: Event) => {
+      if (modeRef.current === "nav" || modeRef.current === "fetch") {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const form = e.target;
+      if (form instanceof HTMLFormElement && !form.checkValidity()) {
+        return;
+      }
       lastClickAtRef.current = Date.now();
-      if (modeRef.current !== "nav") {
-        startActiveLoader("fetch", "Processing...");
+      startActiveLoader("fetch", "Processing...");
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        (modeRef.current === "nav" || modeRef.current === "fetch") &&
+        (e.key === "Enter" || e.key === " ")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
       }
     };
 
@@ -256,6 +227,7 @@ export default function GlobalClickLoader() {
 
     document.addEventListener("click", handleClick, { capture: true });
     document.addEventListener("submit", handleSubmit, { capture: true });
+    document.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("nd:nav-start", handleCustomStart);
     window.addEventListener("nd:nav-stop", handleCustomStop);
     window.addEventListener("pageshow", handlePageHide);
@@ -263,41 +235,43 @@ export default function GlobalClickLoader() {
     return () => {
       document.removeEventListener("click", handleClick, { capture: true });
       document.removeEventListener("submit", handleSubmit, { capture: true });
+      document.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("nd:nav-start", handleCustomStart);
       window.removeEventListener("nd:nav-stop", handleCustomStop);
       window.removeEventListener("pageshow", handlePageHide);
       window.history.pushState = originalPushState;
       window.fetch = originalFetch;
-      clearAllTimers();
+      clearSafetyTimer();
     };
-  }, [clearAllTimers, finishLoader, pulseFeedback, startActiveLoader]);
+  }, [clearSafetyTimer, finishLoader, startActiveLoader]);
 
-  if (!visible) return null;
+  if (!isLoading) return null;
 
   return (
-    <>
-      <div
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[3.5px] z-[999999] pointer-events-none overflow-hidden"
-      >
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onTouchStart={(e) => {
+        e.stopPropagation();
+      }}
+      className="fixed inset-0 z-[999999] flex items-center justify-center bg-[#F8F4EE]/55 backdrop-blur-sm cursor-wait pointer-events-auto select-none"
+    >
+      <div className="flex items-center justify-center rounded-full bg-white/85 p-3 shadow-[0_12px_40px_rgba(11,60,45,0.16)] border border-[#0B3C2D]/10">
         <div
-          className="h-full bg-gradient-to-r from-[#0B3C2D] via-[#D98A2B] to-[#f4b65c] shadow-[0_0_12px_rgba(217,138,43,0.75)] transition-all duration-200 ease-out"
-          style={{ width: `${progress}%` }}
+          aria-hidden="true"
+          className="h-12 w-12 rounded-full border-4 border-[#0B3C2D]/15 border-t-[#D98A2B] animate-spin"
         />
+        <span className="sr-only">{label}</span>
       </div>
-
-      {showBadge && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-4 right-4 z-[999999] pointer-events-none"
-        >
-          <div className="bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-full shadow-[0_6px_22px_rgba(11,60,45,0.16)] border border-[#D98A2B]/40 flex items-center gap-2 text-xs font-bold text-[#0B3C2D]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D98A2B]" />
-            <span>{badgeLabel}</span>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

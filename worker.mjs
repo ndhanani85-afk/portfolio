@@ -22,7 +22,7 @@ const worker = {
       method: "POST",
       headers: {
         "x-internal-cron-token": cronToken,
-        "x-cron-schedule": controller?.cron || "35 18 * * *",
+        "x-cron-schedule": controller?.cron || "30 18 * * *",
       },
     });
 
