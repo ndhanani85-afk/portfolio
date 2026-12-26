@@ -23,8 +23,8 @@ const ACTIVE_READER_WINDOW_MS = 45_000;
 const SESSION_VIEW_DEDUPE_MS = 30 * 60 * 1000;
 const MEMORY_CACHE_TTL_MS = 45_000;
 const INITIAL_BACKFILL_DAYS = 11;
-const SUPABASE_TIMEOUT_MS = 1500;
-const SUPABASE_COOLDOWN_MS = 60_000;
+const SUPABASE_TIMEOUT_MS = 6000;
+const SUPABASE_COOLDOWN_MS = 10_000;
 
 let memoryPosts: BlogPostRecord[] | null = null;
 let memorySyncedAt = 0;
@@ -369,15 +369,36 @@ export async function ensureDailyBlogUpToDate(forceTodayCheck = false): Promise<
         addedAny = true;
         lastAutoSyncedDate = todayIST;
         await persistNewPost(todayPost, updatedPosts);
-        if (forceTodayCheck) {
+        // Always await LinkedIn share so Cloudflare Workers does not terminate the request mid-flight
+        // (leaving blog_social_shares frozen at status='pending').
+        try {
           await tryAutoShareBlogToLinkedIn(todayPost);
-        } else {
-          void tryAutoShareBlogToLinkedIn(todayPost).catch(() => {});
+        } catch (err) {
+          console.warn("[BlogStore] Auto LinkedIn share error:", err);
         }
       } else {
         lastAutoSyncedDate = todayIST;
         if (addedAny) {
           await persistAllPosts(updatedPosts);
+        }
+        // On forced cron runs, retry today's post ONLY if it has never been attempted on LinkedIn yet
+        if (forceTodayCheck) {
+          const todayPost = updatedPosts.find((p) => p.publishedDate === todayIST);
+          if (todayPost && canUseSupabase()) {
+            try {
+              const { data: existingShare } = await supabaseAdmin
+                .from("blog_social_shares")
+                .select("status")
+                .eq("blog_id", todayPost.id)
+                .eq("platform", "linkedin")
+                .maybeSingle();
+              if (!existingShare) {
+                await tryAutoShareBlogToLinkedIn(todayPost);
+              }
+            } catch (err) {
+              console.warn("[BlogStore] Cron LinkedIn catch-up check notice:", err);
+            }
+          }
         }
       }
 
@@ -397,6 +418,29 @@ export async function getAllPublishedPosts(): Promise<BlogPostRecord[]> {
 }
 
 export async function getPostBySlug(slug: string): Promise<BlogPostRecord | null> {
+  // 1. Check in-memory cache first (fast path, never triggers daily blog generation side-effects)
+  if (memoryPosts && memoryPosts.length > 0 && Date.now() - memorySyncedAt < MEMORY_CACHE_TTL_MS) {
+    const cached = memoryPosts.find((p) => p.slug === slug);
+    if (cached) return cached;
+  }
+
+  // 2. Direct single-row Supabase lookup so a cold isolate or transient list timeout never 404s a real post
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("blog_posts")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+      if (!error && data) {
+        return fromSupabaseRow(data as SupabaseBlogRow);
+      }
+    } catch (err) {
+      console.warn("[BlogStore] Direct slug lookup fallback:", err);
+    }
+  }
+
+  // 3. Fallback to full published list (KV / local file / memory)
   const posts = await getAllPublishedPosts();
   return posts.find((p) => p.slug === slug) ?? null;
 }

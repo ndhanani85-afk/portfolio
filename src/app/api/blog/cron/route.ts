@@ -47,6 +47,7 @@ async function handleSync(req: Request) {
     totalPosts: posts.length,
     todayPost: todayPost
       ? {
+          id: todayPost.id,
           slug: todayPost.slug,
           title: todayPost.title,
           category: todayPost.category,
