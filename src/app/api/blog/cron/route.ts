@@ -16,6 +16,14 @@ function extractCookie(cookieHeader: string | null, name: string): string | null
 }
 
 async function isAuthorized(req: Request): Promise<boolean> {
+  // 1. Native Cloudflare Worker scheduled() trigger (stripped on all external HTTP requests in worker.mjs)
+  const internalToken = req.headers.get("x-internal-cron-token");
+  const expectedInternalToken = (globalThis as { __ND_INTERNAL_CRON_TOKEN?: string }).__ND_INTERNAL_CRON_TOKEN;
+  if (internalToken && expectedInternalToken && internalToken === expectedInternalToken) {
+    return true;
+  }
+
+  // 2. Bearer CRON_SECRET (for manual API calls / external schedulers)
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = req.headers.get("authorization");
   if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
